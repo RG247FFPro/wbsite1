@@ -92,27 +92,29 @@
 
         <!-- Logged-In State: Role Badge + Logout Button -->
         <div id="auth-user-pill" class="hidden items-center gap-2">
-          <span id="auth-role-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-            <span id="auth-role-text">Kitchen Staff</span>
-          </span>
-          <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-200 text-xs font-semibold transition flex items-center gap-1">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span>Logout</span>
-          </button>
+          <div class="bg-darbar-card px-4 py-2.5 rounded-xl border border-darbar-border text-center">
+            <span id="kds-alert-count" class="block font-display text-xl font-extrabold text-sky-400">0</span>
+            <span class="text-[11px] text-stone-400">Staff Calls</span>
+          </div>
+          <div class="bg-darbar-card px-3.5 py-2.5 rounded-xl border border-darbar-border text-center">
+            <span id="kitchen-auto-refresh-timer" class="block font-mono text-sm font-bold text-emerald-400">15s</span>
+            <span class="text-[10px] text-stone-400">Auto-Sync</span>
+          </div>
         </div>
+    </div>
 
         <a href="tel:6299458087" class="hidden xl:flex px-3 py-1.5 rounded-xl bg-darbar-gold/15 hover:bg-darbar-gold/25 border border-darbar-gold/40 text-darbar-amber text-xs font-bold transition items-center gap-1.5">
           <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
           <span>6299458087</span>
-        </a>
-        <button onclick="toggleSound()" id="sound-btn" title="Toggle Chime Alerts" class="hidden md:flex p-2 rounded-xl bg-darbar-card hover:bg-stone-800 text-stone-300 border border-darbar-border transition">
-          <i data-lucide="volume-2" class="w-4 h-4"></i>
-        </button>
-        <button onclick="resetDemo()" title="Reset Simulation" class="hidden md:flex px-3 py-1.5 rounded-xl bg-darbar-card hover:bg-stone-800 text-xs font-medium text-stone-300 border border-darbar-border transition items-center gap-1.5">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
-        </button>
-      </div>
+        <div class="bg-darbar-gold text-darbar-dark px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2">
+          <i data-lucide="phone-call" class="w-4 h-4"></i>
+          <span>Booking & Delivery: 6299458087</span>
+        </div>
+        <div class="bg-darbar-card text-stone-200 px-3.5 py-2.5 rounded-xl border border-darbar-border text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Auto-refresh in <span id="owner-auto-refresh-timer" class="font-mono text-darbar-amber">15s</span></span>
+        </div>
+    </div>
     </div>
   </header>
 
@@ -1036,6 +1038,9 @@
     };
 
     const LIVE_SHARED_STORAGE_KEY = 'royal_darbar_live_shared_v1';
+    const STAFF_AUTO_REFRESH_SECONDS = 15;
+    let staffAutoRefreshInterval = null;
+    let staffRefreshRemaining = STAFF_AUTO_REFRESH_SECONDS;
 
     function createCleanEveningState() {
       return {
@@ -1173,6 +1178,7 @@
       if (!canAccessView(state.activeRole)) {
         switchRole('customer');
       }
+      syncStaffAutoRefreshTimer();
       lucide.createIcons();
     }
 
@@ -1297,293 +1303,57 @@
         const badgeOwner = document.getElementById('badge-owner');
         if (badgeOwner) badgeOwner.classList.add('hidden');
       }
+      syncStaffAutoRefreshTimer();
       lucide.createIcons();
     }
 
-    // --- COPY WI-FI PASSWORD ---
-    function copyWifiPassword() {
-      const pass = document.getElementById('wifi-pass').textContent;
-      const tempInput = document.createElement('input');
-      tempInput.value = pass;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-
-      const btn = document.getElementById('copy-wifi-btn');
-      btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i><span>Copied!</span>`;
-      lucide.createIcons();
-      showToast(`Wi-Fi password "${pass}" copied to clipboard!`, 'info');
-      setTimeout(() => {
-        btn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>`;
-        lucide.createIcons();
-      }, 2500);
-    }
-
-    // --- ONE-TAP SERVICE REQUESTS ---
-    function sendServiceRequest(label, iconName) {
-      const req = {
-        id: 'REQ-' + Math.floor(100 + Math.random() * 900),
-        table: state.orderMode === 'delivery' ? 'Home Delivery' : 'Table 5',
-        label,
-        icon: iconName,
-        time: 'Just now',
-        resolved: false
-      };
-      state.serviceAlerts.unshift(req);
-      playChime('alert');
-      renderKDS();
-      notifyKitchenBadge();
-      addActivityLog('droplets', 'text-sky-600 bg-sky-50', `${req.table} tapped "${label}" — Waiter alerted silently.`);
-      saveSharedLiveState();
-      showToast(`Sent "${label}" to Royal Darbar staff! A waiter is on the way.`, 'water');
-    }
-
-    // --- MENU FILTERING, RENDERING & DIRECT + ADD ---
-    function setOrderMode(mode) {
-      state.orderMode = mode;
-      const badge = document.getElementById('order-mode-badge');
-      const drawerLabel = document.getElementById('drawer-mode-label');
-      const modeDelivery = document.getElementById('mode-delivery');
-      const modeDinein = document.getElementById('mode-dinein');
-
-      if (mode === 'delivery') {
-        if (badge) badge.textContent = 'Royal Darbar Home Delivery';
-        if (drawerLabel) drawerLabel.textContent = 'Home Delivery Order';
-        if (modeDelivery) {
-          modeDelivery.className = 'px-2.5 py-1.5 rounded-lg bg-darbar-red text-white transition';
-        }
-        if (modeDinein) {
-          modeDinein.className = 'hidden px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-white transition';
-        }
-      } else {
-        if (badge) badge.textContent = 'Royal Darbar QR Menu';
-        if (drawerLabel) drawerLabel.textContent = 'Order Summary';
-        if (modeDelivery) {
-          modeDelivery.className = 'px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-white transition';
-        }
-        if (modeDinein) {
-          modeDinein.className = 'hidden px-2.5 py-1.5 rounded-lg bg-darbar-red text-white transition';
-        }
+    function syncStaffAutoRefreshTimer() {
+      const isKitchenOrOwner = state.authRole === 'kitchen' || state.authRole === 'owner';
+      if (staffAutoRefreshInterval) {
+        clearInterval(staffAutoRefreshInterval);
+        staffAutoRefreshInterval = null;
       }
-      renderCart();
-      updateTable5OrderTracker();
-    }
-
-    function handleSearch(val) {
-      state.searchQuery = (val || '').trim().toLowerCase();
-      const clearBtn = document.getElementById('clear-search-btn');
-      if (clearBtn) {
-        if (state.searchQuery.length > 0) {
-          clearBtn.classList.remove('hidden');
-        } else {
-          clearBtn.classList.add('hidden');
-        }
-      }
-      renderMenu();
-    }
-
-    function clearSearch() {
-      const input = document.getElementById('menu-search');
-      if (input) input.value = '';
-      handleSearch('');
-    }
-
-    function setDietFilter(diet) {
-      state.dietFilter = diet;
-      ['all', 'veg', 'nonveg'].forEach(d => {
-        const btn = document.getElementById(`diet-${d}`);
-        if (!btn) return;
-        if (d === diet) {
-          btn.className = d === 'veg'
-            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white flex items-center gap-1 transition'
-            : d === 'nonveg'
-            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white flex items-center gap-1 transition'
-            : 'px-3 py-1 rounded-lg text-xs font-bold bg-darbar-dark text-white transition';
-        } else {
-          btn.className = d === 'veg'
-            ? 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-emerald-700 flex items-center gap-1 transition'
-            : d === 'nonveg'
-            ? 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-rose-700 flex items-center gap-1 transition'
-            : 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition';
-        }
-      });
-      renderMenu();
-    }
-
-    function selectCategory(cat) {
-      state.selectedCategory = cat;
-      renderCategories();
-      renderMenu();
-    }
-
-    function renderCategories() {
-      const container = document.getElementById('category-tabs');
-      if (!container) return;
-      container.innerHTML = CATEGORIES.map(cat => {
-        const active = state.selectedCategory === cat;
-        return `
-          <button
-            type="button"
-            onclick="selectCategory('${cat.replace(/'/g, "\\'")}')"
-            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 ${
-              active
-                ? 'bg-darbar-red text-white shadow-sm'
-                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
-            }"
-          >
-            ${cat}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function getFilteredMenuItems() {
-      return ROYAL_DARBAR_MENU.filter(item => {
-        if (state.selectedCategory !== 'All' && item.category !== state.selectedCategory) {
-          return false;
-        }
-        if (state.dietFilter === 'veg' && !item.veg) {
-          return false;
-        }
-        if (state.dietFilter === 'nonveg' && item.veg) {
-          return false;
-        }
-        if (state.searchQuery) {
-          const hay = `${item.name} ${item.category} ${item.desc}`.toLowerCase();
-          if (!hay.includes(state.searchQuery)) {
-            return false;
-          }
-        }
-        return true;
-      });
-    }
-
-    function renderMenu() {
-      const grid = document.getElementById('menu-grid');
-      const labelEl = document.getElementById('menu-results-label');
-      if (!grid) return;
-
-      const items = getFilteredMenuItems();
-      if (labelEl) {
-        const catText = state.selectedCategory === 'All' ? 'all Royal Darbar items' : state.selectedCategory;
-        labelEl.textContent = `Showing ${items.length} ${items.length === 1 ? 'dish' : 'dishes'} in ${catText}`;
-      }
-
-      if (items.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-dashed border-stone-300 space-y-2">
-            <p class="text-sm font-bold text-stone-800">No matching dishes found</p>
-            <p class="text-xs text-stone-500">Try clearing your search or switching category/diet filters.</p>
-            <button type="button" onclick="clearSearch(); setDietFilter('all'); selectCategory('All');" class="mt-2 px-4 py-2 rounded-xl bg-darbar-dark text-white text-xs font-bold">Reset Filters</button>
-          </div>
-        `;
-        lucide.createIcons();
+      if (!isKitchenOrOwner) {
+        staffRefreshRemaining = STAFF_AUTO_REFRESH_SECONDS;
         return;
       }
 
-      grid.innerHTML = items.map(item => {
-        const hasMultipleVariants = item.variants.length > 1;
-        const defaultVariant = item.variants[0];
-        const photoUrl = item.img || CATEGORY_PHOTOS[item.category] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80';
-        const fallbackUrl = CATEGORY_PHOTOS[item.category] || 'https://placehold.co/160x160/1c1714/facc15?text=Darbar';
-        const dietBadge = item.veg
-          ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded border border-emerald-600 bg-white shrink-0" title="Veg"><span class="w-2 h-2 rounded-full bg-emerald-600"></span></span>`
-          : `<span class="inline-flex items-center justify-center w-4 h-4 rounded border border-rose-600 bg-white shrink-0" title="Non-Veg"><span class="w-2 h-2 rounded-full bg-rose-600"></span></span>`;
+      staffRefreshRemaining = STAFF_AUTO_REFRESH_SECONDS;
+      updateStaffRefreshCountdownLabels();
 
-        const variantButtons = hasMultipleVariants
-          ? `<div class="flex flex-wrap gap-1.5 mt-2.5">
-              ${item.variants.map(v => `
-                <button
-                  type="button"
-                  onclick="addToCart('${item.id}', '${v.label.replace(/'/g, "\\'")}', ${v.price}, 1)"
-                  class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-darbar-red hover:text-white text-stone-800 text-[11px] font-bold border border-stone-200 transition flex items-center gap-1"
-                >
-                  <span>+ ${v.label}</span>
-                  <span>₹${v.price}</span>
-                </button>
-              `).join('')}
-            </div>`
-          : `<div class="flex items-center justify-between mt-3 pt-2.5 border-t border-stone-100">
-              <div>
-                <span class="font-display font-extrabold text-sm text-darbar-red">₹${defaultVariant.price}</span>
-                <span class="text-[11px] text-stone-400 ml-1">• ${defaultVariant.label}</span>
-              </div>
-              <button
-                type="button"
-                onclick="addToCart('${item.id}', '${defaultVariant.label.replace(/'/g, "\\'")}', ${defaultVariant.price}, 1)"
-                class="px-3 py-1.5 rounded-xl bg-darbar-dark hover:bg-darbar-red text-white text-xs font-bold transition flex items-center gap-1 active:scale-95"
-              >
-                <i data-lucide="plus" class="w-3.5 h-3.5 text-darbar-amber"></i>
-                <span>Add</span>
-              </button>
-            </div>`;
+      staffAutoRefreshInterval = setInterval(() => {
+        const stillStaffOrOwner = state.authRole === 'kitchen' || state.authRole === 'owner';
+        if (!stillStaffOrOwner) {
+          clearInterval(staffAutoRefreshInterval);
+          staffAutoRefreshInterval = null;
+          return;
+        }
 
-        return `
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-stone-200/80 hover:border-darbar-gold/70 transition flex flex-col justify-between">
-            <div>
-              <div class="flex items-start gap-3">
-                <img
-                  src="${photoUrl}"
-                  alt="${item.name}"
-                  loading="lazy"
-                  onerror="if (this.dataset.fb !== '1') { this.dataset.fb = '1'; this.src = '${fallbackUrl}'; } else { this.onerror = null; this.src = 'https://placehold.co/160x160/1c1714/facc15?text=Darbar'; }"
-                  class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-stone-200 bg-stone-100"
-                />
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-start justify-between gap-1.5">
-                    <div class="flex items-start gap-1.5 min-w-0">
-                      ${dietBadge}
-                      <h3 class="font-display font-bold text-sm text-stone-900 leading-snug">${item.name}</h3>
-                    </div>
-                    ${item.popular ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">Popular</span>' : ''}
-                  </div>
-                  <p class="text-[11px] text-stone-500 mt-1 leading-relaxed line-clamp-2">${item.desc}</p>
-                </div>
-              </div>
-            </div>
-            ${variantButtons}
-          </div>
-        `;
-      }).join('');
-
-      lucide.createIcons();
+        staffRefreshRemaining -= 1;
+        if (staffRefreshRemaining <= 0) {
+          staffRefreshRemaining = STAFF_AUTO_REFRESH_SECONDS;
+          refreshKitchenAndOwnerFromLiveStore();
+        }
+        updateStaffRefreshCountdownLabels();
+      }, 1000);
     }
 
-    function addToCart(itemId, variantLabel, price, qty = 1) {
-      const menuItem = ROYAL_DARBAR_MENU.find(m => m.id === itemId);
-      if (!menuItem) return;
+    function updateStaffRefreshCountdownLabels() {
+      const kLabel = document.getElementById('kitchen-auto-refresh-timer');
+      const oLabel = document.getElementById('owner-auto-refresh-timer');
+      if (kLabel) kLabel.textContent = `${staffRefreshRemaining}s`;
+      if (oLabel) oLabel.textContent = `${staffRefreshRemaining}s`;
+    }
 
-      const key = `${itemId}__${variantLabel}`;
-      const existing = state.cart.find(c => c.key === key);
-      if (existing) {
-        existing.qty += qty;
-      } else {
-        state.cart.push({
-          key,
-          itemId,
-          name: menuItem.name,
-          variant: variantLabel,
-          price,
-          qty
-        });
+    function refreshKitchenAndOwnerFromLiveStore() {
+      loadSharedLiveState();
+      updateTable5OrderTracker();
+      if (state.authRole === 'kitchen' || state.authRole === 'owner') {
+        renderKDS();
+        notifyKitchenBadge();
       }
-
-      playChime('soft');
-      renderCart();
-      showToast(`Added ${qty} × ${menuItem.name} (₹${price * qty})`, 'success');
-
-      // Trigger Lassi upsell once per session on main/starter dishes
-      const isLassi = itemId === 'lassi-sweet-salted';
-      if (!state.upsellShown && !isLassi && state.cart.length >= 1) {
-        state.upsellShown = true;
-        setTimeout(() => {
-          const modal = document.getElementById('upsell-modal');
-          if (modal) {
-            modal.classList.remove('hidden');
-            lucide.createIcons();
-          }
-        }, 350);
+      if (state.authRole === 'owner') {
+        renderOwnerDashboard();
       }
     }
 
@@ -1738,11 +1508,19 @@
     function sendOrderToKitchen() {
       if (state.cart.length === 0) return;
 
+      // Ensure we merge with any latest live store updates before writing
+      loadSharedLiveState();
+
       const ticketId = 'KOT-' + Math.floor(100 + Math.random() * 900);
       const tableLabel = state.orderMode === 'delivery' ? 'Home Delivery' : 'Table 5';
       const nowMs = Date.now();
       const { total } = getBillTotals();
       const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      const orderedItems = state.cart.map(c => ({
+        name: c.name,
+        variant: c.variant,
+        qty: c.qty
+      }));
 
       const newTicket = {
         id: ticketId,
@@ -1750,11 +1528,7 @@
         time: 'Just now',
         createdAt: nowMs,
         status: 'sent',
-        items: state.cart.map(c => ({
-          name: c.name,
-          variant: c.variant,
-          qty: c.qty
-        }))
+        items: orderedItems
       };
 
       state.kdsTickets.unshift(newTicket);
@@ -1771,18 +1545,24 @@
         t5.bill = `Active ₹${total}`;
       }
 
-      closeOrderDrawer();
-      playChime('alert');
-      updateTable5OrderTracker();
-      renderKDS();
-      renderOwnerDashboard();
-      notifyKitchenBadge();
       addActivityLog(
         'flame',
         'text-red-600 bg-red-50',
         `${tableLabel} sent ${ticketId} (${totalQty} items • ₹${total}) straight to Kitchen & Owner Live.`
       );
       saveSharedLiveState();
+
+      // Clear active guest cart once sent to kitchen so guest starts fresh if ordering more
+      state.cart = [];
+      state.upsellShown = false;
+
+      closeOrderDrawer();
+      playChime('alert');
+      renderCart();
+      updateTable5OrderTracker();
+      renderKDS();
+      renderOwnerDashboard();
+      notifyKitchenBadge();
       showToast(`Order ${ticketId} sent to Kitchen & Owner Live! Wi-Fi unlocked.`, 'success');
     }
 
@@ -2028,31 +1808,255 @@
       lucide.createIcons();
     }
 
-    function setRating(stars) {
-      state.selectedRating = stars;
-      const btns = document.querySelectorAll('#review-stars .star-btn');
-      btns.forEach((b, i) => {
-        b.className = `star-btn text-2xl transition transform hover:scale-110 ${i < stars ? 'text-amber-400' : 'text-stone-300'}`;
+    // --- MENU RENDERING, FILTERING, CART & SERVICE REQUESTS ---
+    function setOrderMode(mode) {
+      state.orderMode = mode === 'delivery' ? 'delivery' : 'dine-in';
+      const badge = document.getElementById('order-mode-badge');
+      const modeLabel = document.getElementById('drawer-mode-label');
+      const cartTitle = document.getElementById('cart-panel-title');
+      const btnDelivery = document.getElementById('mode-delivery');
+      const btnDinein = document.getElementById('mode-dinein');
+
+      if (state.orderMode === 'delivery') {
+        if (badge) badge.textContent = 'Home Delivery Menu';
+        if (modeLabel) modeLabel.textContent = 'Home Delivery';
+        if (cartTitle) cartTitle.textContent = 'Home Delivery Order';
+        if (btnDelivery) btnDelivery.className = 'px-2.5 py-1.5 rounded-lg bg-darbar-red text-white transition';
+        if (btnDinein) btnDinein.className = 'hidden px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-white transition';
+      } else {
+        if (badge) badge.textContent = 'Royal Darbar QR Menu';
+        if (modeLabel) modeLabel.textContent = 'Dine-In Order';
+        if (cartTitle) cartTitle.textContent = 'Table 5 Order';
+        if (btnDelivery) btnDelivery.className = 'px-2.5 py-1.5 rounded-lg text-stone-400 hover:text-white transition';
+        if (btnDinein) btnDinein.className = 'hidden px-2.5 py-1.5 rounded-lg bg-darbar-red text-white transition';
+      }
+      renderCart();
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('category-tabs');
+      if (!container) return;
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.selectedCategory === cat;
+        return `
+          <button type="button" onclick="selectCategory('${cat.replace(/'/g, "\\'")}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 ${
+              active
+                ? 'bg-darbar-dark text-darbar-amber shadow border border-darbar-gold/50'
+                : 'bg-white text-stone-700 hover:bg-stone-200/80 border border-stone-200'
+            }">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderCategories();
+      renderMenu();
+    }
+
+    function setDietFilter(diet) {
+      state.dietFilter = diet;
+      ['all', 'veg', 'nonveg'].forEach(d => {
+        const btn = document.getElementById(`diet-${d}`);
+        if (!btn) return;
+        if (d === diet) {
+          btn.className = d === 'veg'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white flex items-center gap-1 transition'
+            : d === 'nonveg'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white flex items-center gap-1 transition'
+            : 'px-3 py-1 rounded-lg text-xs font-bold bg-darbar-dark text-white transition';
+        } else {
+          btn.className = d === 'veg'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-emerald-700 flex items-center gap-1 transition'
+            : d === 'nonveg'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-rose-700 flex items-center gap-1 transition'
+            : 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition';
+        }
+      });
+      renderMenu();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = (val || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) {
+        if (state.searchQuery.length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      renderMenu();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('menu-search');
+      if (input) input.value = '';
+      handleSearch('');
+    }
+
+    function getFilteredMenuItems() {
+      return ROYAL_DARBAR_MENU.filter(item => {
+        const matchesCat = state.selectedCategory === 'All' || item.category === state.selectedCategory;
+        const matchesDiet = state.dietFilter === 'all' || (state.dietFilter === 'veg' ? item.veg : !item.veg);
+        const q = state.searchQuery;
+        const matchesSearch = !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.desc.toLowerCase().includes(q);
+        return matchesCat && matchesDiet && matchesSearch;
       });
     }
 
-    function submitGoogleReview() {
-      const comment = document.getElementById('review-comment').value.trim() || '5-star Royal Darbar experience!';
-      const prevCount = state.ownerStats.reviewCount;
-      const prevTotal = state.ownerStats.rating * prevCount;
-      state.ownerStats.reviewCount = prevCount + 1;
-      state.ownerStats.rating = Number(((prevTotal + state.selectedRating) / state.ownerStats.reviewCount).toFixed(1));
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const label = document.getElementById('menu-results-label');
+      if (!grid) return;
 
-      addActivityLog(
-        'star',
-        'text-yellow-600 bg-yellow-50',
-        `New ${state.selectedRating}★ Google Review for ROYAL DARBAR from Table 5: "${comment}"`
-      );
-      closeUpiModal();
-      playChime('success');
-      renderOwnerDashboard();
+      const items = getFilteredMenuItems();
+      if (label) {
+        label.textContent = state.selectedCategory === 'All' && !state.searchQuery && state.dietFilter === 'all'
+          ? `Showing all ${items.length} Royal Darbar items`
+          : `Showing ${items.length} ${items.length === 1 ? 'dish' : 'dishes'}`;
+      }
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-dashed border-stone-300 space-y-2">
+            <p class="text-sm font-bold text-stone-800">No matching dishes found</p>
+            <p class="text-xs text-stone-500">Try clearing your search or switching categories.</p>
+            <button type="button" onclick="clearSearch(); setDietFilter('all'); selectCategory('All');" class="mt-2 px-4 py-2 rounded-xl bg-darbar-dark text-darbar-amber text-xs font-bold">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => {
+        const fallbackImg = CATEGORY_PHOTOS[item.category] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80';
+        const dietBadge = item.veg
+          ? `<span class="w-4 h-4 rounded-sm border border-emerald-600 flex items-center justify-center shrink-0 bg-white" title="Veg"><span class="w-2 h-2 rounded-full bg-emerald-600"></span></span>`
+          : `<span class="w-4 h-4 rounded-sm border border-rose-600 flex items-center justify-center shrink-0 bg-white" title="Non-Veg"><span class="w-2 h-2 rounded-full bg-rose-600"></span></span>`;
+
+        const variantButtons = item.variants.map(v => {
+          const safeName = item.name.replace(/'/g, "\\'");
+          const safeVariant = v.label.replace(/'/g, "\\'");
+          return `
+            <button type="button" onclick="addToCart('${item.id}', '${safeVariant}', ${v.price}, 1)"
+              class="px-2.5 py-1.5 rounded-xl bg-darbar-red hover:bg-red-700 text-white text-xs font-bold shadow-sm transition active:scale-95 flex items-center gap-1">
+              <span>+ Add</span>
+              <span class="text-darbar-amber">${item.variants.length > 1 ? `${v.label} • ` : ''}₹${v.price}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-stone-200/80 flex gap-3.5 items-start hover:border-stone-300 transition">
+            <img src="${item.img || fallbackImg}" alt="${item.name}"
+              onerror="this.onerror=null; this.src='${fallbackImg}';"
+              class="w-20 h-20 rounded-xl object-cover shrink-0 bg-stone-100 border border-stone-200" />
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-stone-900 leading-snug">${item.name}</h3>
+                  ${dietBadge}
+                </div>
+                <p class="text-[11px] text-stone-500 line-clamp-2 mt-0.5">${item.desc}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-[10px] font-semibold uppercase tracking-wide text-stone-400">${item.category}</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${variantButtons}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function addToCart(itemId, variantLabel, price, qtyToAdd = 1) {
+      const dish = ROYAL_DARBAR_MENU.find(m => m.id === itemId);
+      if (!dish) return;
+      const qty = Math.max(1, Number(qtyToAdd) || 1);
+      const key = `${itemId}__${variantLabel}`;
+      const existing = state.cart.find(c => c.key === key);
+
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        state.cart.push({
+          key,
+          itemId,
+          name: dish.name,
+          variant: variantLabel,
+          price: Number(price) || 0,
+          qty
+        });
+      }
+
+      playChime('soft');
+      renderCart();
+      showToast(`Added ${qty} × ${dish.name} (${variantLabel})`, 'info');
+
+      // Offer chilled Lassi once per ordering session after adding a non-Lassi item
+      if (!state.upsellShown && itemId !== 'lassi-sweet-salted') {
+        state.upsellShown = true;
+        const upsellModal = document.getElementById('upsell-modal');
+        if (upsellModal) {
+          upsellModal.classList.remove('hidden');
+          lucide.createIcons();
+        }
+      }
+    }
+
+    function sendServiceRequest(label, iconName) {
+      loadSharedLiveState();
+      const tableLabel = state.orderMode === 'delivery' ? 'Home Delivery' : 'Table 5';
+      const alertObj = {
+        id: 'REQ-' + Math.floor(1000 + Math.random() * 9000),
+        table: tableLabel,
+        label,
+        icon: iconName || 'bell-ring',
+        time: 'Just now',
+        resolved: false
+      };
+      state.serviceAlerts.unshift(alertObj);
+      addActivityLog(iconName || 'bell-ring', 'text-sky-600 bg-sky-50', `${tableLabel} requested: ${label}.`);
       saveSharedLiveState();
-      showToast('Thank you! Your Google Review & UPI receipt are live on the Owner Dashboard.', 'success');
+      playChime('alert');
+      renderKDS();
+      notifyKitchenBadge();
+      showToast(`Sent "${label}" to floor staff!`, 'water');
+    }
+
+    function copyWifiPassword() {
+      const passEl = document.getElementById('wifi-pass');
+      const btn = document.getElementById('copy-wifi-btn');
+      const text = passEl ? passEl.textContent.trim() : 'DARBAR555';
+
+      let copied = false;
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (err) {
+        copied = false;
+      }
+
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i><span>Copied</span>`;
+        lucide.createIcons();
+        setTimeout(() => {
+          btn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>`;
+          lucide.createIcons();
+        }, 1800);
+      }
+      showToast(copied ? `Wi-Fi password (${text}) copied!` : `Wi-Fi password: ${text}`, 'success');
     }
 
     // --- OWNER LIVE DASHBOARD RENDERING ---
@@ -2166,11 +2170,7 @@
 
       window.addEventListener('storage', (event) => {
         if (event.key === LIVE_SHARED_STORAGE_KEY) {
-          loadSharedLiveState();
-          updateTable5OrderTracker();
-          renderKDS();
-          renderOwnerDashboard();
-          notifyKitchenBadge();
+          refreshKitchenAndOwnerFromLiveStore();
         }
       });
 
@@ -2185,6 +2185,7 @@
       } else {
         switchRole('customer');
       }
+      syncStaffAutoRefreshTimer();
       lucide.createIcons();
     });
   </script>
