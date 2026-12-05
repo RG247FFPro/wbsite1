@@ -2,8 +2,15 @@
 <html lang="hi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>चूड़ा (Flattened Rice) बिलिंग और सेल खाता</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#d97706">
+    <!-- iOS & Android Web App / PWA Installability Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RG CHURA MILL">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <title>RG CHURA MILL - चूड़ा बिलिंग और सेल खाता</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans Devanagari & Inter -->
@@ -24,16 +31,57 @@
         }
     </script>
     <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+            scroll-behavior: smooth;
+        }
+
         body {
             font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
             background-color: #f8fafc;
+            padding-bottom: calc(3rem + var(--safe-bottom));
+            padding-left: var(--safe-left);
+            padding-right: var(--safe-right);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
+
+        /* Prevent iOS Safari auto-zoom on form controls by ensuring >= 16px font size on mobile */
+        @media screen and (max-width: 768px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        /* Fast touch response without 300ms delay on iOS & Android */
+        button, a, select, input {
+            touch-action: manipulation;
+        }
+
+        /* Safe area support for sticky header on iPhone notch / Dynamic Island */
+        .safe-header {
+            padding-top: max(0.875rem, var(--safe-top));
+        }
+
+        /* Safe area support for modal bottom padding on iOS Home Indicator */
+        .safe-modal-bottom {
+            padding-bottom: max(1rem, var(--safe-bottom));
+        }
+
         /* Receipt serrated bottom edge effect */
         .receipt-edge {
             background: radial-gradient(circle at 10px 0, transparent 0, transparent 6px, #ffffff 7px);
             background-size: 20px 14px;
             background-repeat: repeat-x;
         }
+
         /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
@@ -49,41 +97,72 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+
+        /* Clean Print Stylesheet for Desktop / Thermal Receipt Printers */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #printable-receipt-area,
+            #printable-receipt-area * {
+                visibility: visible !important;
+            }
+            #bill-modal {
+                position: static !important;
+                display: block !important;
+                background: transparent !important;
+                padding: 0 !important;
+            }
+            #printable-receipt-area {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 380px !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+            }
+            .receipt-edge {
+                display: none !important;
+            }
+        }
     </style>
 </head>
-<body class="text-slate-800 antialiased pb-12">
+<body class="text-slate-800 antialiased">
 
     <!-- Toast Notification Container (No alert() used) -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+    <div id="toast-container" style="top: calc(1rem + var(--safe-top));" class="fixed right-4 z-50 flex flex-col gap-2 max-w-xs w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
 
     <!-- Top Header / Shop Banner -->
-    <header class="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 text-white shadow-lg sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl border border-white/30 shadow-inner">
+    <header class="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 text-white shadow-lg sticky top-0 z-30 safe-header">
+        <div class="max-w-7xl mx-auto px-4 pb-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl border border-white/30 shadow-inner shrink-0">
                     <i class="fa-solid fa-wheat-awn text-2xl text-amber-100"></i>
                 </div>
-                <div>
+                <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <h1 id="header-shop-name" class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">RG CHURA MILL</h1>
-                        <button onclick="openShopEditModal()" id="header-edit-btn" title="दुकान का नाम बदलें" class="text-xs bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                        <h1 id="header-shop-name" class="text-base sm:text-xl font-extrabold tracking-tight leading-tight truncate">RG CHURA MILL</h1>
+                        <button type="button" onclick="openShopEditModal()" id="header-edit-btn" title="दुकान का नाम बदलें" class="text-xs bg-white/20 hover:bg-white/30 active:scale-95 px-2.5 py-1 rounded-md transition flex items-center gap-1 shrink-0 min-h-[28px]">
                             <i class="fa-solid fa-pen text-[10px]"></i> <span data-i18n="edit">एडिट</span>
                         </button>
                     </div>
-                    <p data-i18n="headerSubtitle" class="text-xs text-amber-100 font-medium">Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता</p>
+                    <p data-i18n="headerSubtitle" class="text-xs text-amber-100 font-medium truncate">Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता</p>
                 </div>
             </div>
 
             <!-- Right Controls: Language Switcher + Live Clock -->
-            <div class="flex items-center gap-2.5 sm:gap-3 ml-auto sm:ml-0">
+            <div class="flex items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
                 <!-- 2-Language Toggle Switch (Hindi / English) -->
                 <div class="bg-amber-950/35 backdrop-blur-sm p-1 rounded-xl border border-amber-200/30 flex items-center shadow-inner" role="group" aria-label="Language Switcher">
                     <button type="button" id="lang-btn-hi" onclick="setLanguage('hi')"
-                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm">
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm min-h-[32px]">
                         हिंदी
                     </button>
                     <button type="button" id="lang-btn-en" onclick="setLanguage('en')"
-                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white">
+                        class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white min-h-[32px]">
                         English
                     </button>
                 </div>
@@ -95,32 +174,33 @@
                         <span data-i18n="liveTimeLabel">ऑटो लाइव समय</span>
                     </div>
                     <div id="live-clock" class="text-xs sm:text-sm font-bold tracking-wide text-white">--/--/---- --:--:--</div>
-                    <!-- Search, Status Filter & CSV Export -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <div class="relative flex-1 sm:w-44">
-                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
-                                class="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        </div>
-                        <select id="status-filter" onchange="renderSalesHistory()" class="py-1.5 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <option value="all" data-i18n="optAll">सभी बिल</option>
-                            <option value="due" data-i18n="optDue">बकाया (Due)</option>
-                            <option value="paid" data-i18n="optPaid">पूरा जमा (Paid)</option>
-                        </select>
-                        <button type="button" onclick="exportSalesCSV()" id="export-csv-btn" title="CSV डाउनलोड करें"
-                            class="py-1.5 px-3 text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-file-csv"></i>
-                            <span data-i18n="exportCsvBtn">CSV</span>
-                        </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-7xl mx-auto px-3.5 sm:px-6 pt-5 space-y-6">
+
+        <!-- 1. RATE SETTING BAR (प्रति बोरा रेट सेटिंग) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-amber-200/80 p-4 sm:p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 text-lg">
+                        <i class="fa-solid fa-tags"></i>
+                    </div>
+                    <div>
+                        <h2 data-i18n="rateTitle" class="text-base sm:text-lg font-bold text-slate-800">प्रति बोरा रेट सेटिंग (Rate Per Sack)</h2>
+                        <p data-i18n="rateDesc" class="text-xs sm:text-sm text-slate-500">1 बोरा चूड़ा का दाम यहाँ सेट करें, बिल अपने आप इस रेट से बनेगा।</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 sm:gap-3 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
+                <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
                     <label for="rate-per-sack" data-i18n="oneSackLabel" class="text-sm font-bold text-amber-900 pl-2 whitespace-nowrap">1 बोरा = ₹</label>
-                    <input type="number" id="rate-per-sack" min="1" step="any" value="1500"
-                        class="w-28 sm:w-32 px-3 py-2 text-lg font-extrabold text-amber-950 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-right"
+                    <input type="number" id="rate-per-sack" inputmode="decimal" min="1" step="any" value="1500"
+                        class="w-28 sm:w-32 px-3 py-2 text-lg font-extrabold text-amber-950 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-right min-h-[44px]"
                         oninput="handleRateChange()">
-                    <button onclick="saveRateExplicitly()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-sm transition whitespace-nowrap">
+                    <button type="button" onclick="saveRateExplicitly()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-semibold px-4 py-2.5 rounded-lg text-sm shadow-sm transition whitespace-nowrap min-h-[44px]">
                         <i class="fa-solid fa-check mr-1"></i> <span data-i18n="setRateBtn">सेट करें</span>
                     </button>
                 </div>
@@ -129,75 +209,75 @@
 
         <!-- 2. SALES SUMMARY DASHBOARD (बिक्री का हिसाब-किताब) -->
         <section class="space-y-2.5">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
                     <i class="fa-solid fa-chart-pie text-amber-600"></i> <span data-i18n="dashboardHeading">बिक्री डैशबोर्ड (Sales Summary)</span>
                 </h3>
                 <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-                    <button id="filter-today-btn" onclick="setDashboardFilter('today')" data-i18n="filterToday" class="px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition">आज का (Today)</button>
-                    <button id="filter-all-btn" onclick="setDashboardFilter('all')" data-i18n="filterAll" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">कुल अब तक (All Time)</button>
+                    <button type="button" id="filter-today-btn" onclick="setDashboardFilter('today')" data-i18n="filterToday" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition min-h-[34px]">आज का (Today)</button>
+                    <button type="button" id="filter-all-btn" onclick="setDashboardFilter('all')" data-i18n="filterAll" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition min-h-[34px]">कुल अब तक (All Time)</button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <!-- Total Sacks Sold -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
                     <div class="flex items-center justify-between mb-1">
                         <span data-i18n="statSacksTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बेचे गए बोरे</span>
-                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm shrink-0">
                             <i class="fa-solid fa-sack-dollar"></i>
                         </span>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="stat-total-sacks">0 <span class="text-sm font-semibold text-slate-500">बोरा</span></div>
+                    <div class="text-xl sm:text-3xl font-extrabold text-slate-900" id="stat-total-sacks">0 <span class="text-sm font-semibold text-slate-500">बोरा</span></div>
                     <p class="text-[11px] text-slate-400 mt-1" id="stat-bills-count">0 बिल बने</p>
                 </div>
 
                 <!-- Total Sales Amount -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80">
                     <div class="flex items-center justify-between mb-1">
                         <span data-i18n="statSalesTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बिक्री (Total Sale)</span>
-                        <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm">
+                        <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm shrink-0">
                             <i class="fa-solid fa-indian-rupee-sign"></i>
                         </span>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-blue-700" id="stat-total-sales">₹0</div>
+                    <div class="text-xl sm:text-3xl font-extrabold text-blue-700" id="stat-total-sales">₹0</div>
                     <p data-i18n="statSalesSub" class="text-[11px] text-slate-400 mt-1">कुल बिलिंग राशि</p>
                 </div>
 
                 <!-- Total Cash Received -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80">
                     <div class="flex items-center justify-between mb-1">
                         <span data-i18n="statPaidTitle" class="text-xs sm:text-sm font-semibold text-slate-500">प्राप्त राशि (Paid)</span>
-                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm shrink-0">
                             <i class="fa-solid fa-hand-holding-dollar"></i>
                         </span>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600" id="stat-total-paid">₹0</div>
+                    <div class="text-xl sm:text-3xl font-extrabold text-emerald-600" id="stat-total-paid">₹0</div>
                     <p data-i18n="statPaidSub" class="text-[11px] text-slate-400 mt-1">नकद / ऑनलाइन प्राप्त</p>
                 </div>
 
                 <!-- Total Pending / Due -->
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80">
                     <div class="flex items-center justify-between mb-1">
                         <span data-i18n="statDueTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बकाया (Due)</span>
-                        <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-sm">
+                        <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-sm shrink-0">
                             <i class="fa-solid fa-clock-rotate-left"></i>
                         </span>
                     </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-rose-600" id="stat-total-due">₹0</div>
+                    <div class="text-xl sm:text-3xl font-extrabold text-rose-600" id="stat-total-due">₹0</div>
                     <p data-i18n="statDueSub" class="text-[11px] text-slate-400 mt-1">ग्राहकों पर उधार बाकी</p>
                 </div>
             </div>
         </section>
 
-        <!-- MAIN WORKSPACE: LEFT = NEW BILL FORM, RIGHT = SALES HISTORY -->
+        <!-- MAIN WORKSPACE: LEFT = NEW BILL FORM, RIGHT = SALES HISTORY (Responsive Desktop 2-Col & Mobile Stack) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
             <!-- 3. NEW SALE & AUTO-BILLING FORM (नया सेल और बिल बनाएं) -->
-            <section class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden lg:sticky lg:top-24">
                 <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-file-invoice-dollar"></i>
                         </div>
                         <div>
@@ -205,12 +285,12 @@
                             <p data-i18n="newBillSub" class="text-[11px] text-slate-300">विवरण भरें, बिल अपने आप तैयार हो जाएगा</p>
                         </div>
                     </div>
-                    <span data-i18n="autoBillBadge" class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-amber-400 font-semibold">
+                    <span data-i18n="autoBillBadge" class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-amber-400 font-semibold shrink-0">
                         ऑटो बिल
                     </span>
                 </div>
 
-                <form id="new-sale-form" onsubmit="handleCreateBill(event)" class="p-5 space-y-4">
+                <form id="new-sale-form" onsubmit="handleCreateBill(event)" class="p-4 sm:p-5 space-y-4">
                     <!-- Customer Name -->
                     <div>
                         <label for="customer-name" class="block text-sm font-bold text-slate-700 mb-1">
@@ -220,8 +300,8 @@
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                                 <i class="fa-solid fa-user"></i>
                             </span>
-                            <input type="text" id="customer-name" placeholder="जैसे: रमेश कुमार / गुप्ता किराना स्टोर"
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                            <input type="text" id="customer-name" autocomplete="name" placeholder="जैसे: रमेश कुमार / गुप्ता किराना स्टोर"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition min-h-[46px]">
                         </div>
                     </div>
 
@@ -234,31 +314,31 @@
                             <span class="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 text-slate-600 font-bold text-sm">
                                 +91
                             </span>
-                            <input type="tel" id="customer-phone" required maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का नंबर डालें"
+                            <input type="tel" id="customer-phone" inputmode="numeric" autocomplete="tel-national" required maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का नंबर डालें"
                                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-r-xl text-slate-900 font-semibold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-r-xl text-slate-900 font-semibold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition min-h-[46px]">
                         </div>
                     </div>
 
                     <!-- Number of Sacks Sold (कितने बोरे बेचे) -->
                     <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80 space-y-2.5">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <label for="sacks-count" class="text-sm font-bold text-slate-800">
                                 <span data-i18n="sacksQtyLabel">कितने बोरे बेचे? (Sacks Quantity)</span> <span class="text-rose-500">*</span>
                             </label>
-                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md">
+                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md whitespace-nowrap">
                                 <span data-i18n="rateTag">रेट</span>: ₹<span id="form-rate-display">1500</span>/<span data-i18n="sackUnit">बोरा</span>
                             </span>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="adjustSacks(-1)" class="w-12 h-11 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition">
+                            <button type="button" onclick="adjustSacks(-1)" aria-label="Decrease sacks" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
                                 -
                             </button>
-                            <input type="number" id="sacks-count" required min="0.1" step="any" value="1"
+                            <input type="number" id="sacks-count" inputmode="decimal" required min="0.1" step="any" value="1"
                                 oninput="calculateBillLive()"
-                                class="w-full h-11 px-3 text-center text-xl font-extrabold text-slate-900 bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <button type="button" onclick="adjustSacks(1)" class="w-12 h-11 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition">
+                                class="w-full h-12 px-3 text-center text-xl font-extrabold text-slate-900 bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <button type="button" onclick="adjustSacks(1)" aria-label="Increase sacks" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
                                 +
                             </button>
                         </div>
@@ -266,11 +346,11 @@
                         <!-- Quick Sack Preset Chips -->
                         <div class="flex flex-wrap gap-1.5 pt-1">
                             <span data-i18n="quickSelect" class="text-[11px] text-slate-500 self-center mr-1">तुरंत चुनें:</span>
-                            <button type="button" onclick="setSacks(1)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="1">1 बोरा</button>
-                            <button type="button" onclick="setSacks(2)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="2">2 बोरा</button>
-                            <button type="button" onclick="setSacks(3)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="3">3 बोरा</button>
-                            <button type="button" onclick="setSacks(5)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="5">5 बोरा</button>
-                            <button type="button" onclick="setSacks(10)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="10">10 बोरा</button>
+                            <button type="button" onclick="setSacks(1)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="1">1 बोरा</button>
+                            <button type="button" onclick="setSacks(2)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="2">2 बोरा</button>
+                            <button type="button" onclick="setSacks(3)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="3">3 बोरा</button>
+                            <button type="button" onclick="setSacks(5)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="5">5 बोरा</button>
+                            <button type="button" onclick="setSacks(10)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="10">10 बोरा</button>
                         </div>
                     </div>
 
@@ -290,20 +370,20 @@
                                 <label for="amount-paid" data-i18n="amountPaidLabel" class="text-sm font-bold text-slate-700">
                                     कितना पे किया (Paid ₹)
                                 </label>
-                                <button type="button" onclick="setFullPaid()" data-i18n="fullPaidBtn" class="text-[11px] font-bold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-2 py-0.5 rounded transition">
+                                <button type="button" onclick="setFullPaid()" data-i18n="fullPaidBtn" class="text-[11px] font-bold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 active:scale-95 px-2.5 py-1 rounded transition">
                                     पूरा जमा (Full)
                                 </button>
                             </div>
-                            <input type="number" id="amount-paid" min="0" step="any" placeholder="0"
+                            <input type="number" id="amount-paid" inputmode="decimal" min="0" step="any" placeholder="0"
                                 oninput="userEditedPaid = true; calculateBillLive()"
-                                class="w-full px-3.5 py-2.5 bg-emerald-50/40 border border-emerald-300 rounded-xl text-lg font-extrabold text-emerald-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                class="w-full px-3.5 py-2.5 bg-emerald-50/40 border border-emerald-300 rounded-xl text-lg font-extrabold text-emerald-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[48px]">
                         </div>
 
                         <div>
                             <label data-i18n="balanceDueLabel" class="block text-sm font-bold text-slate-700 mb-1">
                                 बकाया राशि (Due ₹)
                             </label>
-                            <div id="live-due-box" class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between">
+                            <div id="live-due-box" class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between min-h-[48px]">
                                 <span id="live-due-amount">₹0</span>
                                 <span id="live-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Paid</span>
                             </div>
@@ -317,7 +397,7 @@
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition">
+                    <button type="submit" class="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition min-h-[52px]">
                         <i class="fa-solid fa-receipt"></i>
                         <span data-i18n="createBillBtn">बिल बनाएं और WhatsApp/SMS भेजें</span>
                     </button>
@@ -326,7 +406,7 @@
 
             <!-- 4. SALES HISTORY & KHATA LIST (बिक्री का पूरा रिकॉर्ड) -->
             <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-book-open text-amber-600"></i> <span data-i18n="historyTitle">बिक्री रिकॉर्ड और ग्राहक बिल</span>
@@ -334,23 +414,28 @@
                         <p data-i18n="historySub" class="text-xs text-slate-500">किसी भी बिल पर क्लिक करके WhatsApp या SMS दोबारा भेजें</p>
                     </div>
 
-                    <!-- Search & Status Filter -->
-                    <div class="flex items-center gap-2">
-                        <div class="relative flex-1 sm:w-48">
+                    <!-- Search, Status Filter & CSV Export -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[160px] sm:w-44">
                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
-                                class="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <input type="search" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
+                                class="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
                         </div>
-                        <select id="status-filter" onchange="renderSalesHistory()" class="py-1.5 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <select id="status-filter" onchange="renderSalesHistory()" class="py-2 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
                             <option value="all" data-i18n="optAll">सभी बिल</option>
                             <option value="due" data-i18n="optDue">बकाया (Due)</option>
                             <option value="paid" data-i18n="optPaid">पूरा जमा (Paid)</option>
                         </select>
+                        <button type="button" onclick="exportSalesCSV()" id="export-csv-btn" title="CSV डाउनलोड करें"
+                            class="py-2 px-3 text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 rounded-xl flex items-center gap-1.5 transition min-h-[40px]">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span data-i18n="exportCsvBtn">CSV</span>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Sales List Container -->
-                <div id="sales-list-container" class="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
+                <div id="sales-list-container" class="divide-y divide-slate-100 lg:max-h-[720px] lg:overflow-y-auto">
                     <!-- Rendered dynamically via JavaScript -->
                 </div>
             </section>
@@ -359,20 +444,27 @@
     </main>
 
     <!-- DIGITAL BILL RECEIPT MODAL (पक्का बिल एवं WhatsApp/SMS शेयर पॉपअप) -->
-    <div id="bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden my-auto animate-[fadeIn_0.2s_ease-out]">
+    <div id="bill-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/70 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col">
             <!-- Modal Top Bar -->
-            <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+            <div class="bg-slate-800 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
                 <span class="text-sm font-bold flex items-center gap-2">
                     <i class="fa-solid fa-circle-check text-emerald-400"></i> <span data-i18n="modalReady">डिजिटल बिल तैयार है!</span>
                 </span>
-                <button onclick="closeBillModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="window.print()" id="modal-print-btn" title="प्रिंट करें (Print)"
+                        class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
+                    <button type="button" onclick="closeBillModal()" aria-label="Close receipt"
+                        class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Receipt Preview Card -->
-            <div class="p-4 sm:p-5 bg-slate-100">
+            <div id="printable-receipt-area" class="p-4 sm:p-5 bg-slate-100 overflow-y-auto flex-1">
                 <div class="bg-white rounded-t-xl shadow-sm border border-slate-200 p-5 relative">
                     <!-- Receipt Header -->
                     <div class="text-center border-b-2 border-dashed border-slate-200 pb-3.5">
@@ -384,7 +476,7 @@
                     </div>
 
                     <!-- Bill Meta (Bill No & Auto Timestamp) -->
-                    <div class="flex justify-between text-xs text-slate-600 py-2.5 border-b border-slate-100">
+                    <div class="flex justify-between text-xs text-slate-600 py-2.5 border-b border-slate-100 gap-2">
                         <div>
                             <span data-i18n="receiptBillNo" class="text-slate-400">बिल नं:</span>
                             <strong id="modal-bill-no" class="text-slate-800">#1001</strong>
@@ -397,12 +489,12 @@
 
                     <!-- Customer Info -->
                     <div class="py-2.5 border-b border-dashed border-slate-200 text-sm">
-                        <div class="flex justify-between">
-                            <span data-i18n="receiptCustName" class="text-slate-500">ग्राहक का नाम:</span>
-                            <span id="modal-customer-name" class="font-bold text-slate-900">--</span>
+                        <div class="flex justify-between gap-2">
+                            <span data-i18n="receiptCustName" class="text-slate-500 shrink-0">ग्राहक का नाम:</span>
+                            <span id="modal-customer-name" class="font-bold text-slate-900 text-right truncate">--</span>
                         </div>
-                        <div class="flex justify-between mt-1">
-                            <span data-i18n="receiptCustPhone" class="text-slate-500">मोबाइल नंबर:</span>
+                        <div class="flex justify-between mt-1 gap-2">
+                            <span data-i18n="receiptCustPhone" class="text-slate-500 shrink-0">मोबाइल नंबर:</span>
                             <span id="modal-customer-phone" class="font-semibold text-slate-700">--</span>
                         </div>
                     </div>
@@ -449,21 +541,21 @@
             </div>
 
             <!-- Action Buttons: WhatsApp, SMS, Copy -->
-            <div class="p-4 bg-white border-t border-slate-100 space-y-2.5">
+            <div class="p-4 bg-white border-t border-slate-100 space-y-2.5 shrink-0 safe-modal-bottom">
                 <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
-                    class="w-full py-3 px-4 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-[0.99] text-white font-extrabold rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2.5 text-base transition">
+                    class="w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-[0.99] text-white font-extrabold rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2.5 text-base transition min-h-[50px]">
                     <i class="fa-brands fa-whatsapp text-2xl"></i>
                     <span data-i18n="sendWhatsappBtn">WhatsApp पर बिल भेजें</span>
                 </a>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <a id="modal-sms-btn" href="#"
-                        class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition">
+                        class="py-3 px-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition min-h-[46px]">
                         <i class="fa-solid fa-comment-sms text-lg"></i>
                         <span data-i18n="sendSmsBtn">SMS पर भेजें</span>
                     </a>
                     <button type="button" onclick="copyCurrentBillText()"
-                        class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold rounded-xl flex items-center justify-center gap-2 text-sm border border-slate-200 transition">
+                        class="py-3 px-3 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold rounded-xl flex items-center justify-center gap-2 text-sm border border-slate-200 transition min-h-[46px]">
                         <i class="fa-regular fa-copy"></i>
                         <span data-i18n="copyBillBtn">बिल कॉपी करें</span>
                     </button>
@@ -477,17 +569,17 @@
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 data-i18n="shopModalTitle" class="font-bold text-lg text-slate-800">दुकान का नाम सेट करें</h3>
-                <button onclick="closeShopEditModal()" class="text-slate-400 hover:text-slate-600">
+                <button type="button" onclick="closeShopEditModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
             <div>
                 <label for="shop-name-input" data-i18n="shopModalLabel" class="block text-xs font-bold text-slate-500 mb-1">आपकी दुकान / फर्म का नाम (यह बिल पर दिखेगा)</label>
-                <input type="text" id="shop-name-input" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <input type="text" id="shop-name-input" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[46px]">
             </div>
             <div class="flex justify-end gap-2">
-                <button onclick="closeShopEditModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">रद्द करें</button>
-                <button onclick="saveShopName()" data-i18n="saveBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white">सेव करें</button>
+                <button type="button" onclick="closeShopEditModal()" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 min-h-[42px]">रद्द करें</button>
+                <button type="button" onclick="saveShopName()" data-i18n="saveBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white min-h-[42px]">सेव करें</button>
             </div>
         </div>
     </div>
@@ -505,13 +597,13 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-1">
-                <button onclick="closeConfirmModal()" data-i18n="noStopBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">नहीं, रुकें</button>
-                <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">हाँ, आगे बढ़ें</button>
+                <button type="button" onclick="closeConfirmModal()" data-i18n="noStopBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 min-h-[42px]">नहीं, रुकें</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white min-h-[42px]">हाँ, आगे बढ़ें</button>
             </div>
         </div>
     </div>
 
-    <!-- Hidden textarea for reliable clipboard copy inside iframes -->
+    <!-- Hidden textarea for reliable clipboard copy inside iframes & iOS Safari -->
     <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" readonly></textarea>
 
     <script>
@@ -584,6 +676,7 @@
                 cardSettleTitle: 'बकाया जमा करें',
                 cardDeleteTitle: 'हटाएं',
                 modalReady: 'डिजिटल बिल तैयार है!',
+                printTitle: 'रसीद प्रिंट करें',
                 receiptMemo: 'कैश / क्रेडिट मेमो (BILL RECEIPT)',
                 receiptShopSub: 'थोक एवं खुदरा चूड़ा (Flattened Rice) विक्रेता',
                 receiptBillNo: 'बिल नं:',
@@ -707,6 +800,7 @@
                 cardSettleTitle: 'Mark Due as Paid',
                 cardDeleteTitle: 'Delete',
                 modalReady: 'Digital Bill is Ready!',
+                printTitle: 'Print Receipt',
                 receiptMemo: 'CASH / CREDIT MEMO (BILL RECEIPT)',
                 receiptShopSub: 'Wholesale & Retail Flattened Rice (Chuda) Mill',
                 receiptBillNo: 'Bill No:',
@@ -768,6 +862,57 @@
         };
 
         // ==========================================
+        // PLATFORM DETECTION & DEEP LINK HELPERS (iOS / Android / PC)
+        // ==========================================
+        function isIOSDevice() {
+            return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        function buildSmsUrl(phone10Digits, encodedMessage) {
+            // iOS Safari uses '&body=' after recipient number whereas Android/Standard uses '?body='
+            const separator = isIOSDevice() ? '&' : '?';
+            return `sms:+91${phone10Digits}${separator}body=${encodedMessage}`;
+        }
+
+        function buildWhatsAppUrl(phone10Digits, encodedMessage) {
+            // wa.me works universally across Android app, iOS app, and Desktop WhatsApp Web/App
+            return `https://wa.me/91${phone10Digits}?text=${encodedMessage}`;
+        }
+
+        // Inject dynamic PWA Manifest + Apple Touch Icon for Android, iOS & Desktop Home Screen Install
+        function setupInstallablePWA() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#d97706"/><text x="256" y="295" font-family="sans-serif" font-size="190" font-weight="800" fill="#ffffff" text-anchor="middle">RG</text><text x="256" y="395" font-family="sans-serif" font-size="64" font-weight="700" fill="#fef3c7" text-anchor="middle">CHURA MILL</text></svg>`;
+                const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.href = iconDataUrl;
+                document.head.appendChild(appleIcon);
+
+                const manifest = {
+                    name: 'RG CHURA MILL - Billing & Sales Tracker',
+                    short_name: 'RG CHURA MILL',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#f8fafc',
+                    theme_color: '#d97706',
+                    icons: [
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+            } catch (e) {
+                // Non-critical if blocked in sandboxed iframe
+            }
+        }
+
+        // ==========================================
         // STATE & STORAGE MANAGEMENT
         // ==========================================
         const STORAGE_KEYS = {
@@ -787,6 +932,7 @@
         let dashboardFilter = 'today'; // 'today' | 'all'
         let userEditedPaid = false;
         let activeBillForModal = null;
+        let confirmCallback = null;
 
         function t(key, ...args) {
             const val = I18N[currentLang][key];
@@ -795,13 +941,38 @@
 
         // Initialize App on Load
         document.addEventListener('DOMContentLoaded', () => {
+            setupInstallablePWA();
             loadFromStorage();
             applyLanguageUI(false);
             startLiveClock();
             calculateBillLive();
             updateDashboard();
             renderSalesHistory();
+            setupModalBackdropAndKeyboard();
         });
+
+        function setupModalBackdropAndKeyboard() {
+            // Close modals on Escape key (PC/Desktop usability)
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeBillModal();
+                    closeShopEditModal();
+                    closeConfirmModal();
+                }
+            });
+
+            // Close modals when tapping backdrop outside dialog
+            ['bill-modal', 'shop-modal', 'confirm-modal'].forEach(modalId => {
+                const el = document.getElementById(modalId);
+                el.addEventListener('click', (e) => {
+                    if (e.target === el) {
+                        if (modalId === 'bill-modal') closeBillModal();
+                        if (modalId === 'shop-modal') closeShopEditModal();
+                        if (modalId === 'confirm-modal') closeConfirmModal();
+                    }
+                });
+            });
+        }
 
         function loadFromStorage() {
             try {
@@ -866,11 +1037,11 @@
             const hiBtn = document.getElementById('lang-btn-hi');
             const enBtn = document.getElementById('lang-btn-en');
             if (currentLang === 'hi') {
-                hiBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm';
-                enBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white';
+                hiBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm min-h-[32px]';
+                enBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white min-h-[32px]';
             } else {
-                enBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm';
-                hiBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white';
+                enBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm min-h-[32px]';
+                hiBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white min-h-[32px]';
             }
 
             // Translate all elements with data-i18n attribute
@@ -883,6 +1054,7 @@
 
             // Translate placeholders & titles
             document.getElementById('header-edit-btn').title = t('editShopTitle');
+            document.getElementById('modal-print-btn').title = t('printTitle');
             document.getElementById('customer-name').placeholder = t('custNamePlaceholder');
             document.getElementById('customer-phone').placeholder = t('custPhonePlaceholder');
             document.getElementById('search-input').placeholder = t('searchPlaceholder');
@@ -1028,19 +1200,19 @@
             if (totalAmount === 0) {
                 badgeEl.textContent = '--';
                 badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600';
-                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between min-h-[48px]';
             } else if (changeAmount > 0) {
                 badgeEl.textContent = t('statusChangeBadge', formatNumber(changeAmount));
                 badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700';
-                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-lg font-extrabold text-blue-800 flex items-center justify-between';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-lg font-extrabold text-blue-800 flex items-center justify-between min-h-[48px]';
             } else if (dueAmount <= 0) {
                 badgeEl.textContent = t('statusPaidBadge');
                 badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700';
-                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-lg font-extrabold text-emerald-800 flex items-center justify-between';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-lg font-extrabold text-emerald-800 flex items-center justify-between min-h-[48px]';
             } else {
                 badgeEl.textContent = t('statusDueBadge');
                 badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700';
-                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-lg font-extrabold text-rose-700 flex items-center justify-between';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-lg font-extrabold text-rose-700 flex items-center justify-between min-h-[48px]';
             }
         }
 
@@ -1059,14 +1231,17 @@
 
             if (!/^[0-9]{10}$/.test(phone)) {
                 showToast(t('toastInvalidPhone'), 'error');
+                document.getElementById('customer-phone').focus();
                 return;
             }
             if (isNaN(sacks) || sacks <= 0) {
                 showToast(t('toastInvalidSacks'), 'error');
+                document.getElementById('sacks-count').focus();
                 return;
             }
             if (isNaN(ratePerSack) || ratePerSack <= 0) {
                 showToast(t('toastSetRateFirst'), 'error');
+                document.getElementById('rate-per-sack').focus();
                 return;
             }
 
@@ -1162,15 +1337,12 @@
                 dueRow.className = 'flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100 text-emerald-600';
             }
 
-            // Build WhatsApp & SMS URLs in active language
+            // Build cross-platform WhatsApp & SMS URLs (iOS Safari, Android, Desktop)
             const billText = generateBillMessageText(sale);
             const encodedText = encodeURIComponent(billText);
 
-            const waUrl = `https://wa.me/91${sale.customerPhone}?text=${encodedText}`;
-            const smsUrl = `sms:+91${sale.customerPhone}?body=${encodedText}`;
-
-            document.getElementById('modal-whatsapp-btn').href = waUrl;
-            document.getElementById('modal-sms-btn').href = smsUrl;
+            document.getElementById('modal-whatsapp-btn').href = buildWhatsAppUrl(sale.customerPhone, encodedText);
+            document.getElementById('modal-sms-btn').href = buildSmsUrl(sale.customerPhone, encodedText);
 
             const modal = document.getElementById('bill-modal');
             modal.classList.remove('hidden');
@@ -1189,6 +1361,7 @@
             const text = generateBillMessageText(activeBillForModal);
             const helper = document.getElementById('clipboard-helper');
             helper.value = text;
+            helper.focus();
             helper.select();
             helper.setSelectionRange(0, 99999);
             try {
@@ -1208,11 +1381,11 @@
             const allBtn = document.getElementById('filter-all-btn');
 
             if (filter === 'today') {
-                todayBtn.className = 'px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition';
-                allBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                todayBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition min-h-[34px]';
+                allBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition min-h-[34px]';
             } else {
-                allBtn.className = 'px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition';
-                todayBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                allBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition min-h-[34px]';
+                todayBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition min-h-[34px]';
             }
             updateDashboard();
         }
@@ -1285,8 +1458,8 @@
                 const isDue = sale.dueAmount > 0;
                 const unitLabel = sale.sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
                 const billText = encodeURIComponent(generateBillMessageText(sale));
-                const waUrl = `https://wa.me/91${sale.customerPhone}?text=${billText}`;
-                const smsUrl = `sms:+91${sale.customerPhone}?body=${billText}`;
+                const waUrl = buildWhatsAppUrl(sale.customerPhone, billText);
+                const smsUrl = buildSmsUrl(sale.customerPhone, billText);
 
                 return `
                     <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
@@ -1318,35 +1491,35 @@
                             </div>
                         </div>
 
-                        <!-- Quick Actions -->
+                        <!-- Quick Touch-Friendly Actions -->
                         <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
-                            <button onclick="viewBillById('${sale.id}')" title="${t('cardBillBtn')}"
-                                class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                            <button type="button" onclick="viewBillById('${sale.id}')" title="${t('cardBillBtn')}"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold flex items-center gap-1 transition min-h-[38px]">
                                 <i class="fa-solid fa-receipt"></i>
                                 <span class="sm:hidden md:inline">${t('cardBillBtn')}</span>
                             </button>
 
                             <a href="${waUrl}" target="_blank" rel="noopener noreferrer" title="WhatsApp"
-                                class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1 transition">
+                                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1 transition min-h-[38px]">
                                 <i class="fa-brands fa-whatsapp text-sm"></i>
                                 <span>WhatsApp</span>
                             </a>
 
                             <a href="${smsUrl}" title="SMS"
-                                class="px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1 transition">
+                                class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1 transition min-h-[38px]">
                                 <i class="fa-solid fa-comment-sms text-sm"></i>
                                 <span>SMS</span>
                             </a>
 
                             ${isDue ? `
-                                <button onclick="confirmMarkAsPaid('${sale.id}')" title="${t('cardSettleTitle')}"
-                                    class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                                <button type="button" onclick="confirmMarkAsPaid('${sale.id}')" title="${t('cardSettleTitle')}"
+                                    class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-200 text-xs font-bold transition min-h-[38px]">
                                     <i class="fa-solid fa-check-double"></i> ${t('cardSettleBtn')}
                                 </button>
                             ` : ''}
 
-                            <button onclick="confirmDeleteSale('${sale.id}')" title="${t('cardDeleteTitle')}"
-                                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                            <button type="button" onclick="confirmDeleteSale('${sale.id}')" title="${t('cardDeleteTitle')}"
+                                class="p-2.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition min-h-[38px] min-w-[38px] flex items-center justify-center">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
@@ -1393,9 +1566,31 @@
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
 
             showToast(t('toastExportSuccess'), 'success');
+        }
+
+        // ==========================================
+        // CUSTOM CONFIRMATION MODAL (No confirm())
+        // ==========================================
+        function openConfirmModal({ title, message, btnText, btnColorClass, iconClass, iconBgClass, onConfirm }) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.textContent = btnText;
+            yesBtn.className = `px-4 py-2.5 rounded-xl text-sm font-bold text-white min-h-[42px] ${btnColorClass}`;
+
+            const iconBox = document.getElementById('confirm-icon-box');
+            iconBox.className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${iconBgClass}`;
+            iconBox.innerHTML = `<i class="${iconClass}"></i>`;
+
+            confirmCallback = onConfirm;
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeConfirmModal() {
@@ -1459,10 +1654,12 @@
         // SHOP NAME EDIT MODAL
         // ==========================================
         function openShopEditModal() {
-            document.getElementById('shop-name-input').value = shopName;
+            const input = document.getElementById('shop-name-input');
+            input.value = shopName;
             const modal = document.getElementById('shop-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
         }
 
         function closeShopEditModal() {
