@@ -1,183 +1,1531 @@
-<script>
-(function(){
-  const dust = document.getElementById('dust');
-  for(let i=0;i<28;i++){
-    const s = document.createElement('span');
-    s.style.left = Math.random()*100+'%';
-    s.style.bottom = (Math.random()*20-10)+'%';
-    s.style.animationDuration = (8+Math.random()*10)+'s';
-    s.style.animationDelay = (Math.random()*10)+'s';
-    dust.appendChild(s);
-  }
-})();
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>चूड़ा (Flattened Rice) बिलिंग और सेल खाता</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Devanagari & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Receipt serrated bottom edge effect */
+        .receipt-edge {
+            background: radial-gradient(circle at 10px 0, transparent 0, transparent 6px, #ffffff 7px);
+            background-size: 20px 14px;
+            background-repeat: repeat-x;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-12">
 
-const lines = ['l1','l2','l3'];
-lines.forEach((id,i)=>{
-  setTimeout(()=>{ document.getElementById(id).classList.add('show'); }, 450*(i+1));
-});
-setTimeout(()=>{ document.getElementById('enter-btn').classList.add('show'); }, 450*(lines.length+1));
+    <!-- Toast Notification Container (No alert() used) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-// Updated playlist with copyright-free Hindi audio assets & custom synth scales (Bhairavi & Raag modes)
-const SONGS = [
-  { 
-    title: "Raag Bhairavi Synth",   
-    artist: "Copyright Free / NCS", 
-    year: "2021", 
-    src: "https://upload.wikimedia.org/wikipedia/commons/2/23/Sitar_sound_sample.ogg", 
-    scale: [0, 1, 3, 5, 7, 8, 10], // Bhairavi Thaat
-    tempo: 130, 
-    wave: 'sawtooth'   
-  },
-  { 
-    title: "Desi Cyber Beats",     
-    artist: "Royalty Free Audio", 
-    year: "2022", 
-    src: "https://upload.wikimedia.org/wikipedia/commons/5/5b/Sitar_and_tabla.ogg", 
-    scale: [0, 2, 4, 6, 7, 9, 11], // Yaman Thaat
-    tempo: 124, 
-    wave: 'triangle' 
-  },
-  { 
-    title: "Midnight Mirage", 
-    artist: "NCS Desi Chill", 
-    year: "2020", 
-    src: "", 
-    scale: [0, 1, 4, 5, 7, 8, 11], // Bhairav Mode
-    tempo: 110, 
-    wave: 'sine' 
-  },
-  { 
-    title: "Neon Shehnai Drift",     
-    artist: "Free Synth India", 
-    year: "2023", 
-    src: "", 
-    scale: [0, 2, 3, 5, 7, 8, 10], // Kafi Mode
-    tempo: 140, 
-    wave: 'square'
-  }
-];
+    <!-- Top Header / Shop Banner -->
+    <header class="bg-gradient-to-r from-amber-600 via-amber-500 to-orange-500 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 backdrop-blur-sm p-2.5 rounded-xl border border-white/30 shadow-inner">
+                    <i class="fa-solid fa-wheat-awn text-2xl text-amber-100"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 id="header-shop-name" class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">RG CHURA MILL</h1>
+                        <button onclick="openShopEditModal()" id="header-edit-btn" title="दुकान का नाम बदलें" class="text-xs bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                            <i class="fa-solid fa-pen text-[10px]"></i> <span data-i18n="edit">एडिट</span>
+                        </button>
+                    </div>
+                    <p data-i18n="headerSubtitle" class="text-xs text-amber-100 font-medium">Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता</p>
+                </div>
+            </div>
 
-let audioEl = null;
-let actx = null, synthTimer = null, masterGain = null;
-let currentIdx = -1;
-let muted = false;
+            <!-- Right Controls: Language Switcher + Live Clock -->
+            <div class="flex items-center gap-2.5 sm:gap-3 ml-auto sm:ml-0">
+                <!-- 2-Language Toggle Switch (Hindi / English) -->
+                <div class="bg-amber-950/35 backdrop-blur-sm p-1 rounded-xl border border-amber-200/30 flex items-center shadow-inner" role="group" aria-label="Language Switcher">
+                    <button type="button" id="lang-btn-hi" onclick="setLanguage('hi')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm">
+                        हिंदी
+                    </button>
+                    <button type="button" id="lang-btn-en" onclick="setLanguage('en')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white">
+                        English
+                    </button>
+                </div>
 
-function stopAll(){
-  if(audioEl){ audioEl.pause(); audioEl = null; }
-  if(synthTimer){ clearInterval(synthTimer); synthTimer = null; }
-}
+                <!-- Live Clock Badge -->
+                <div class="bg-amber-900/30 backdrop-blur-sm border border-amber-300/30 px-3 py-1.5 rounded-xl text-right">
+                    <div class="text-[11px] text-amber-100 flex items-center justify-end gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span data-i18n="liveTimeLabel">ऑटो लाइव समय</span>
+                    </div>
+                    <div id="live-clock" class="text-xs sm:text-sm font-bold tracking-wide text-white">--/--/---- --:--:--</div>
+                    <!-- Search, Status Filter & CSV Export -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 sm:w-44">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
+                                class="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <select id="status-filter" onchange="renderSalesHistory()" class="py-1.5 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all" data-i18n="optAll">सभी बिल</option>
+                            <option value="due" data-i18n="optDue">बकाया (Due)</option>
+                            <option value="paid" data-i18n="optPaid">पूरा जमा (Paid)</option>
+                        </select>
+                        <button type="button" onclick="exportSalesCSV()" id="export-csv-btn" title="CSV डाउनलोड करें"
+                            class="py-1.5 px-3 text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span data-i18n="exportCsvBtn">CSV</span>
+                        </button>
+                    </div>
+                </div>
 
-function playSynthTrack(song){
-  if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-  if(actx.state === 'suspended') actx.resume();
-  masterGain = actx.createGain();
-  masterGain.gain.value = parseFloat(document.getElementById('vol').value) * (muted?0:1);
-  masterGain.connect(actx.destination);
+                <div class="flex items-center gap-2 sm:gap-3 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
+                    <label for="rate-per-sack" data-i18n="oneSackLabel" class="text-sm font-bold text-amber-900 pl-2 whitespace-nowrap">1 बोरा = ₹</label>
+                    <input type="number" id="rate-per-sack" min="1" step="any" value="1500"
+                        class="w-28 sm:w-32 px-3 py-2 text-lg font-extrabold text-amber-950 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-right"
+                        oninput="handleRateChange()">
+                    <button onclick="saveRateExplicitly()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-sm transition whitespace-nowrap">
+                        <i class="fa-solid fa-check mr-1"></i> <span data-i18n="setRateBtn">सेट करें</span>
+                    </button>
+                </div>
+            </div>
+        </section>
 
-  const root = 220;
-  const stepMs = 60000 / song.tempo / 2;
-  let step = 0;
-  synthTimer = setInterval(()=>{
-    const semitone = song.scale[Math.floor(Math.random()*song.scale.length)] + (step % 8 === 0 ? 12 : 0);
-    const freq = root * Math.pow(2, semitone/12);
-    const osc = actx.createOscillator();
-    const g = actx.createGain();
-    osc.type = song.wave;
-    osc.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.28, actx.currentTime + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + stepMs/1000*0.9);
-    osc.connect(g); g.connect(masterGain);
-    osc.start();
-    osc.stop(actx.currentTime + stepMs/1000);
-    step++;
-  }, stepMs);
-}
+        <!-- 2. SALES SUMMARY DASHBOARD (बिक्री का हिसाब-किताब) -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-amber-600"></i> <span data-i18n="dashboardHeading">बिक्री डैशबोर्ड (Sales Summary)</span>
+                </h3>
+                <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
+                    <button id="filter-today-btn" onclick="setDashboardFilter('today')" data-i18n="filterToday" class="px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition">आज का (Today)</button>
+                    <button id="filter-all-btn" onclick="setDashboardFilter('all')" data-i18n="filterAll" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">कुल अब तक (All Time)</button>
+                </div>
+            </div>
 
-function playTrack(idx){
-  stopAll();
-  currentIdx = idx;
-  const song = SONGS[idx];
-  document.getElementById('np-title').textContent = song.title;
-  document.getElementById('np-artist').textContent = song.artist;
-  document.getElementById('np-year').textContent = song.year;
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Total Sacks Sold -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-1">
+                        <span data-i18n="statSacksTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बेचे गए बोरे</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-sack-dollar"></i>
+                        </span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="stat-total-sacks">0 <span class="text-sm font-semibold text-slate-500">बोरा</span></div>
+                    <p class="text-[11px] text-slate-400 mt-1" id="stat-bills-count">0 बिल बने</p>
+                </div>
 
-  if(song.src){
-    audioEl = new Audio(song.src);
-    audioEl.loop = true;
-    audioEl.volume = parseFloat(document.getElementById('vol').value) * (muted?0:1);
-    audioEl.play().catch(()=>{ playSynthTrack(song); });
-  } else {
-    playSynthTrack(song);
-  }
-}
+                <!-- Total Sales Amount -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span data-i18n="statSalesTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बिक्री (Total Sale)</span>
+                        <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-indian-rupee-sign"></i>
+                        </span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-blue-700" id="stat-total-sales">₹0</div>
+                    <p data-i18n="statSalesSub" class="text-[11px] text-slate-400 mt-1">कुल बिलिंग राशि</p>
+                </div>
 
-function shuffleTrack(){
-  let idx;
-  do { idx = Math.floor(Math.random()*SONGS.length); } while(idx === currentIdx && SONGS.length > 1);
-  playTrack(idx);
-}
+                <!-- Total Cash Received -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span data-i18n="statPaidTitle" class="text-xs sm:text-sm font-semibold text-slate-500">प्राप्त राशि (Paid)</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                        </span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600" id="stat-total-paid">₹0</div>
+                    <p data-i18n="statPaidSub" class="text-[11px] text-slate-400 mt-1">नकद / ऑनलाइन प्राप्त</p>
+                </div>
 
-document.getElementById('shuffle-btn').addEventListener('click', shuffleTrack);
+                <!-- Total Pending / Due -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                        <span data-i18n="statDueTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बकाया (Due)</span>
+                        <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </span>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-rose-600" id="stat-total-due">₹0</div>
+                    <p data-i18n="statDueSub" class="text-[11px] text-slate-400 mt-1">ग्राहकों पर उधार बाकी</p>
+                </div>
+            </div>
+        </section>
 
-document.getElementById('vol').addEventListener('input', (e)=>{
-  const v = parseFloat(e.target.value) * (muted?0:1);
-  if(audioEl) audioEl.volume = v;
-  if(masterGain) masterGain.gain.value = v;
-});
+        <!-- MAIN WORKSPACE: LEFT = NEW BILL FORM, RIGHT = SALES HISTORY -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-document.getElementById('mute-btn').addEventListener('click', (e)=>{
-  muted = !muted;
-  e.target.innerHTML = muted ? '&#128263;' : '&#128266;';
-  const v = parseFloat(document.getElementById('vol').value) * (muted?0:1);
-  if(audioEl) audioEl.volume = v;
-  if(masterGain) masterGain.gain.value = v;
-});
+            <!-- 3. NEW SALE & AUTO-BILLING FORM (नया सेल और बिल बनाएं) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                        </div>
+                        <div>
+                            <h2 data-i18n="newBillTitle" class="font-bold text-base sm:text-lg leading-tight">नया सेल और बिल बनाएं</h2>
+                            <p data-i18n="newBillSub" class="text-[11px] text-slate-300">विवरण भरें, बिल अपने आप तैयार हो जाएगा</p>
+                        </div>
+                    </div>
+                    <span data-i18n="autoBillBadge" class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-amber-400 font-semibold">
+                        ऑटो बिल
+                    </span>
+                </div>
 
-document.getElementById('setup-toggle').addEventListener('click', ()=>{
-  document.getElementById('setup-panel').classList.toggle('show');
-});
+                <form id="new-sale-form" onsubmit="handleCreateBill(event)" class="p-5 space-y-4">
+                    <!-- Customer Name -->
+                    <div>
+                        <label for="customer-name" class="block text-sm font-bold text-slate-700 mb-1">
+                            <span data-i18n="custNameLabel">ग्राहक का नाम (Customer Name)</span> <span data-i18n="optionalTag" class="text-xs font-normal text-slate-400">(वैकल्पिक)</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="customer-name" placeholder="जैसे: रमेश कुमार / गुप्ता किराना स्टोर"
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                        </div>
+                    </div>
 
-document.getElementById('enter-btn').addEventListener('click', ()=>{
-  document.getElementById('boot').classList.add('hide');
-  setTimeout(()=>{
-    document.getElementById('app').classList.add('show');
-  }, 250);
-  shuffleTrack();
-  startPresence();
-});
+                    <!-- Customer Mobile Number -->
+                    <div>
+                        <label for="customer-phone" class="block text-sm font-bold text-slate-700 mb-1">
+                            <span data-i18n="custPhoneLabel">मोबाइल नंबर (WhatsApp / SMS के लिए)</span> <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative flex">
+                            <span class="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 text-slate-600 font-bold text-sm">
+                                +91
+                            </span>
+                            <input type="tel" id="customer-phone" required maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का नंबर डालें"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-r-xl text-slate-900 font-semibold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                        </div>
+                    </div>
 
-const sessionId = 'p_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-let presenceTimer, countTimer;
+                    <!-- Number of Sacks Sold (कितने बोरे बेचे) -->
+                    <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label for="sacks-count" class="text-sm font-bold text-slate-800">
+                                <span data-i18n="sacksQtyLabel">कितने बोरे बेचे? (Sacks Quantity)</span> <span class="text-rose-500">*</span>
+                            </label>
+                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md">
+                                <span data-i18n="rateTag">रेट</span>: ₹<span id="form-rate-display">1500</span>/<span data-i18n="sackUnit">बोरा</span>
+                            </span>
+                        </div>
 
-async function heartbeat(){
-  try{
-    await window.storage.set('presence:' + sessionId, String(Date.now()), true);
-  }catch(err){ }
-}
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustSacks(-1)" class="w-12 h-11 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition">
+                                -
+                            </button>
+                            <input type="number" id="sacks-count" required min="0.1" step="any" value="1"
+                                oninput="calculateBillLive()"
+                                class="w-full h-11 px-3 text-center text-xl font-extrabold text-slate-900 bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <button type="button" onclick="adjustSacks(1)" class="w-12 h-11 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition">
+                                +
+                            </button>
+                        </div>
 
-async function refreshCount(){
-  try{
-    const listResult = await window.storage.list('presence:', true);
-    if(!listResult || !listResult.keys){ return; }
-    const now = Date.now();
-    let active = 0;
-    await Promise.all(listResult.keys.map(async (k)=>{
-      try{
-        const r = await window.storage.get(k, true);
-        if(r && now - parseInt(r.value, 10) < 20000) active++;
-      }catch(e){ }
-    }));
-    document.getElementById('online-count').textContent = Math.max(active, 1);
-  }catch(err){
-    document.getElementById('online-count').textContent = '1';
-  }
-}
+                        <!-- Quick Sack Preset Chips -->
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <span data-i18n="quickSelect" class="text-[11px] text-slate-500 self-center mr-1">तुरंत चुनें:</span>
+                            <button type="button" onclick="setSacks(1)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="1">1 बोरा</button>
+                            <button type="button" onclick="setSacks(2)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="2">2 बोरा</button>
+                            <button type="button" onclick="setSacks(3)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="3">3 बोरा</button>
+                            <button type="button" onclick="setSacks(5)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="5">5 बोरा</button>
+                            <button type="button" onclick="setSacks(10)" class="preset-sack-btn px-2.5 py-1 text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 rounded-lg transition" data-qty="10">10 बोरा</button>
+                        </div>
+                    </div>
 
-function startPresence(){
-  heartbeat();
-  refreshCount();
-  presenceTimer = setInterval(heartbeat, 5000);
-  countTimer = setInterval(refreshCount, 6000);
-}
-</script>
+                    <!-- Auto-Calculated Total Amount Box -->
+                    <div class="bg-slate-100 rounded-xl p-3.5 border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <div data-i18n="totalBillLabel" class="text-xs font-bold text-slate-500 uppercase">कुल बिल राशि (Total Amount)</div>
+                            <div class="text-xs text-slate-500 mt-0.5" id="calc-formula-hint">1 बोरा × ₹1,500</div>
+                        </div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="live-total-amount">₹1,500</div>
+                    </div>
+
+                    <!-- Amount Paid & Balance Due -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="amount-paid" data-i18n="amountPaidLabel" class="text-sm font-bold text-slate-700">
+                                    कितना पे किया (Paid ₹)
+                                </label>
+                                <button type="button" onclick="setFullPaid()" data-i18n="fullPaidBtn" class="text-[11px] font-bold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-2 py-0.5 rounded transition">
+                                    पूरा जमा (Full)
+                                </button>
+                            </div>
+                            <input type="number" id="amount-paid" min="0" step="any" placeholder="0"
+                                oninput="userEditedPaid = true; calculateBillLive()"
+                                class="w-full px-3.5 py-2.5 bg-emerald-50/40 border border-emerald-300 rounded-xl text-lg font-extrabold text-emerald-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label data-i18n="balanceDueLabel" class="block text-sm font-bold text-slate-700 mb-1">
+                                बकाया राशि (Due ₹)
+                            </label>
+                            <div id="live-due-box" class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between">
+                                <span id="live-due-amount">₹0</span>
+                                <span id="live-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Paid</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto Timestamp Preview -->
+                    <div class="flex items-center justify-between text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
+                        <span><i class="fa-regular fa-calendar-check text-amber-600 mr-1.5"></i><span data-i18n="dateTimeLabel">तारीख व समय</span>:</span>
+                        <span id="form-live-timestamp" class="font-semibold text-slate-700">ऑटोमैटिक सेव होगा</span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span data-i18n="createBillBtn">बिल बनाएं और WhatsApp/SMS भेजें</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- 4. SALES HISTORY & KHATA LIST (बिक्री का पूरा रिकॉर्ड) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-book-open text-amber-600"></i> <span data-i18n="historyTitle">बिक्री रिकॉर्ड और ग्राहक बिल</span>
+                        </h2>
+                        <p data-i18n="historySub" class="text-xs text-slate-500">किसी भी बिल पर क्लिक करके WhatsApp या SMS दोबारा भेजें</p>
+                    </div>
+
+                    <!-- Search & Status Filter -->
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1 sm:w-48">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
+                                class="w-full pl-8 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <select id="status-filter" onchange="renderSalesHistory()" class="py-1.5 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="all" data-i18n="optAll">सभी बिल</option>
+                            <option value="due" data-i18n="optDue">बकाया (Due)</option>
+                            <option value="paid" data-i18n="optPaid">पूरा जमा (Paid)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Sales List Container -->
+                <div id="sales-list-container" class="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
+                    <!-- Rendered dynamically via JavaScript -->
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- DIGITAL BILL RECEIPT MODAL (पक्का बिल एवं WhatsApp/SMS शेयर पॉपअप) -->
+    <div id="bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden my-auto animate-[fadeIn_0.2s_ease-out]">
+            <!-- Modal Top Bar -->
+            <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+                <span class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i> <span data-i18n="modalReady">डिजिटल बिल तैयार है!</span>
+                </span>
+                <button onclick="closeBillModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Receipt Preview Card -->
+            <div class="p-4 sm:p-5 bg-slate-100">
+                <div class="bg-white rounded-t-xl shadow-sm border border-slate-200 p-5 relative">
+                    <!-- Receipt Header -->
+                    <div class="text-center border-b-2 border-dashed border-slate-200 pb-3.5">
+                        <div data-i18n="receiptMemo" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold mb-1">
+                            कैश / क्रेडिट मेमो (BILL RECEIPT)
+                        </div>
+                        <h3 id="modal-shop-name" class="text-xl font-extrabold text-slate-900">RG CHURA MILL</h3>
+                        <p data-i18n="receiptShopSub" class="text-xs text-slate-500 mt-0.5">थोक एवं खुदरा चूड़ा (Flattened Rice) विक्रेता</p>
+                    </div>
+
+                    <!-- Bill Meta (Bill No & Auto Timestamp) -->
+                    <div class="flex justify-between text-xs text-slate-600 py-2.5 border-b border-slate-100">
+                        <div>
+                            <span data-i18n="receiptBillNo" class="text-slate-400">बिल नं:</span>
+                            <strong id="modal-bill-no" class="text-slate-800">#1001</strong>
+                        </div>
+                        <div class="text-right">
+                            <span data-i18n="receiptDateTime" class="text-slate-400">तारीख/समय:</span>
+                            <strong id="modal-bill-date" class="text-slate-800">--</strong>
+                        </div>
+                    </div>
+
+                    <!-- Customer Info -->
+                    <div class="py-2.5 border-b border-dashed border-slate-200 text-sm">
+                        <div class="flex justify-between">
+                            <span data-i18n="receiptCustName" class="text-slate-500">ग्राहक का नाम:</span>
+                            <span id="modal-customer-name" class="font-bold text-slate-900">--</span>
+                        </div>
+                        <div class="flex justify-between mt-1">
+                            <span data-i18n="receiptCustPhone" class="text-slate-500">मोबाइल नंबर:</span>
+                            <span id="modal-customer-phone" class="font-semibold text-slate-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Itemized Table -->
+                    <div class="py-3 border-b-2 border-dashed border-slate-200">
+                        <div class="flex justify-between text-xs font-bold text-slate-400 uppercase mb-2">
+                            <span data-i18n="receiptItemHeader">विवरण (Item)</span>
+                            <span data-i18n="receiptAmountHeader">राशि (Amount)</span>
+                        </div>
+                        <div class="flex justify-between items-start text-sm">
+                            <div>
+                                <div data-i18n="receiptProductTitle" class="font-bold text-slate-800">चूड़ा (Flattened Rice)</div>
+                                <div class="text-xs text-slate-500 mt-0.5">
+                                    <span id="modal-sacks" class="font-bold text-amber-700">1</span> <span data-i18n="sackUnit">बोरा</span> × ₹<span id="modal-rate">1500</span> <span data-i18n="perSackText">प्रति बोरा</span>
+                                </div>
+                            </div>
+                            <div id="modal-total" class="font-extrabold text-base text-slate-900">₹1,500</div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary -->
+                    <div class="pt-3 space-y-1.5 text-sm">
+                        <div class="flex justify-between font-bold text-slate-800">
+                            <span data-i18n="receiptTotal">कुल बिल राशि (Total):</span>
+                            <span id="modal-summary-total">₹1,500</span>
+                        </div>
+                        <div class="flex justify-between font-semibold text-emerald-700">
+                            <span data-i18n="receiptPaid">जमा राशि (Paid):</span>
+                            <span id="modal-summary-paid">₹1,500</span>
+                        </div>
+                        <div class="flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100" id="modal-due-row">
+                            <span data-i18n="receiptDue">बकाया राशि (Balance Due):</span>
+                            <span id="modal-summary-due">₹0</span>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4 pt-2 border-t border-slate-100">
+                        <p data-i18n="receiptThanks" class="text-xs font-semibold text-slate-500">धन्यवाद! फिर से सेवा का अवसर दें। 🙏</p>
+                    </div>
+                </div>
+                <!-- Serrated receipt bottom -->
+                <div class="receipt-edge h-3.5 w-full"></div>
+            </div>
+
+            <!-- Action Buttons: WhatsApp, SMS, Copy -->
+            <div class="p-4 bg-white border-t border-slate-100 space-y-2.5">
+                <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
+                    class="w-full py-3 px-4 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-[0.99] text-white font-extrabold rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2.5 text-base transition">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                    <span data-i18n="sendWhatsappBtn">WhatsApp पर बिल भेजें</span>
+                </a>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <a id="modal-sms-btn" href="#"
+                        class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition">
+                        <i class="fa-solid fa-comment-sms text-lg"></i>
+                        <span data-i18n="sendSmsBtn">SMS पर भेजें</span>
+                    </a>
+                    <button type="button" onclick="copyCurrentBillText()"
+                        class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold rounded-xl flex items-center justify-center gap-2 text-sm border border-slate-200 transition">
+                        <i class="fa-regular fa-copy"></i>
+                        <span data-i18n="copyBillBtn">बिल कॉपी करें</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHOP NAME EDIT MODAL -->
+    <div id="shop-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="shopModalTitle" class="font-bold text-lg text-slate-800">दुकान का नाम सेट करें</h3>
+                <button onclick="closeShopEditModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div>
+                <label for="shop-name-input" data-i18n="shopModalLabel" class="block text-xs font-bold text-slate-500 mb-1">आपकी दुकान / फर्म का नाम (यह बिल पर दिखेगा)</label>
+                <input type="text" id="shop-name-input" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeShopEditModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">रद्द करें</button>
+                <button onclick="saveShopName()" data-i18n="saveBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white">सेव करें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM DELETE / SETTLE MODAL (Custom confirmation instead of window.confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+            <div class="flex items-center gap-3">
+                <div id="confirm-icon-box" class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-title" class="font-bold text-base text-slate-900">क्या आप सुनिश्चित हैं?</h3>
+                    <p id="confirm-message" class="text-xs text-slate-500 mt-0.5">यह क्रिया वापस नहीं ली जा सकती।</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="closeConfirmModal()" data-i18n="noStopBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">नहीं, रुकें</button>
+                <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">हाँ, आगे बढ़ें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden textarea for reliable clipboard copy inside iframes -->
+    <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" readonly></textarea>
+
+    <script>
+        // ==========================================
+        // BILINGUAL DICTIONARY (HINDI & ENGLISH)
+        // ==========================================
+        const I18N = {
+            hi: {
+                pageTitle: 'RG CHURA MILL - चूड़ा बिलिंग और सेल खाता',
+                defaultShopName: 'RG CHURA MILL',
+                defaultCustomerName: 'नकद ग्राहक',
+                edit: 'एडिट',
+                editShopTitle: 'कंपनी / दुकान का नाम बदलें',
+                headerSubtitle: 'Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता',
+                liveTimeLabel: 'ऑटो लाइव समय',
+                rateTitle: 'प्रति बोरा रेट सेटिंग (Rate Per Sack)',
+                rateDesc: '1 बोरा चूड़ा का दाम यहाँ सेट करें, बिल अपने आप इस रेट से बनेगा।',
+                oneSackLabel: '1 बोरा = ₹',
+                setRateBtn: 'सेट करें',
+                dashboardHeading: 'बिक्री डैशबोर्ड (Sales Summary)',
+                filterToday: 'आज का (Today)',
+                filterAll: 'कुल अब तक (All Time)',
+                statSacksTitle: 'कुल बेचे गए बोरे',
+                sackUnit: 'बोरा',
+                sackUnitPlural: 'बोरे',
+                billsToday: 'बिल आज बने',
+                billsTotal: 'बिल कुल बने',
+                statSalesTitle: 'कुल बिक्री (Total Sale)',
+                statSalesSub: 'कुल बिलिंग राशि',
+                statPaidTitle: 'प्राप्त राशि (Paid)',
+                statPaidSub: 'नकद / ऑनलाइन प्राप्त',
+                statDueTitle: 'कुल बकाया (Due)',
+                statDueSub: 'ग्राहकों पर उधार बाकी',
+                newBillTitle: 'नया सेल और बिल बनाएं',
+                newBillSub: 'विवरण भरें, बिल अपने आप तैयार हो जाएगा',
+                autoBillBadge: 'ऑटो बिल',
+                custNameLabel: 'ग्राहक का नाम (Customer Name)',
+                optionalTag: '(वैकल्पिक)',
+                custNamePlaceholder: 'जैसे: रमेश कुमार / गुप्ता किराना स्टोर',
+                custPhoneLabel: 'मोबाइल नंबर (WhatsApp / SMS के लिए)',
+                custPhonePlaceholder: '10 अंकों का नंबर डालें',
+                sacksQtyLabel: 'कितने बोरे बेचे? (Sacks Quantity)',
+                rateTag: 'रेट',
+                quickSelect: 'तुरंत चुनें:',
+                totalBillLabel: 'कुल बिल राशि (Total Amount)',
+                amountPaidLabel: 'कितना पे किया (Paid ₹)',
+                fullPaidBtn: 'पूरा जमा (Full)',
+                balanceDueLabel: 'बकाया राशि (Due ₹)',
+                statusPaidBadge: 'पूरा जमा (Paid)',
+                statusDueBadge: 'बकाया (Due)',
+                statusChangeBadge: (amt) => `वापसी ₹${amt}`,
+                dateTimeLabel: 'तारीख व समय',
+                autoSaveText: 'ऑटोमैटिक सेव होगा',
+                createBillBtn: 'बिल बनाएं और WhatsApp/SMS भेजें',
+                historyTitle: 'बिक्री रिकॉर्ड और ग्राहक बिल',
+                historySub: 'किसी भी बिल पर क्लिक करके WhatsApp या SMS दोबारा भेजें',
+                searchPlaceholder: 'नाम या मोबाइल खोजें...',
+                optAll: 'सभी बिल',
+                optDue: 'बकाया (Due)',
+                optPaid: 'पूरा जमा (Paid)',
+                exportCsvBtn: 'CSV',
+                emptyTitle: 'कोई बिक्री रिकॉर्ड नहीं मिला',
+                emptyDesc: 'बाईं तरफ दिए गए फॉर्म से पहला चूड़ा सेल बिल बनाएं, वह तुरंत यहाँ दिखेगा।',
+                cardDueTag: 'बकाया',
+                cardPaidTag: 'पूरा जमा',
+                cardTotalTag: 'कुल',
+                cardPaidSubTag: 'जमा',
+                cardBillBtn: 'बिल',
+                cardSettleBtn: 'जमा',
+                cardSettleTitle: 'बकाया जमा करें',
+                cardDeleteTitle: 'हटाएं',
+                modalReady: 'डिजिटल बिल तैयार है!',
+                receiptMemo: 'कैश / क्रेडिट मेमो (BILL RECEIPT)',
+                receiptShopSub: 'थोक एवं खुदरा चूड़ा (Flattened Rice) विक्रेता',
+                receiptBillNo: 'बिल नं:',
+                receiptDateTime: 'तारीख/समय:',
+                receiptCustName: 'ग्राहक का नाम:',
+                receiptCustPhone: 'मोबाइल नंबर:',
+                receiptItemHeader: 'विवरण (Item)',
+                receiptAmountHeader: 'राशि (Amount)',
+                receiptProductTitle: 'चूड़ा (Flattened Rice)',
+                perSackText: 'प्रति बोरा',
+                receiptTotal: 'कुल बिल राशि (Total):',
+                receiptPaid: 'जमा राशि (Paid):',
+                receiptDue: 'बकाया राशि (Balance Due):',
+                receiptThanks: 'धन्यवाद! फिर से सेवा का अवसर दें। 🙏',
+                sendWhatsappBtn: 'WhatsApp पर बिल भेजें',
+                sendSmsBtn: 'SMS पर भेजें',
+                copyBillBtn: 'बिल कॉपी करें',
+                shopModalTitle: 'कंपनी / दुकान का नाम सेट करें',
+                shopModalLabel: 'आपकी कंपनी / मिल का नाम (यह बिल पर दिखेगा)',
+                cancelBtn: 'रद्द करें',
+                saveBtn: 'सेव करें',
+                noStopBtn: 'नहीं, रुकें',
+                // Toasts & Confirmations
+                toastSaveError: 'डेटा सेव करने में समस्या आई।',
+                toastInvalidRate: 'कृपया 1 बोरा का सही रेट (₹) डालें!',
+                toastRateSaved: (rate) => `1 बोरा का रेट ₹${rate} सेव हो गया!`,
+                toastInvalidPhone: 'कृपया 10 अंकों का सही मोबाइल नंबर डालें।',
+                toastInvalidSacks: 'कृपया बेचे गए बोरों की सही संख्या डालें।',
+                toastSetRateFirst: 'कृपया ऊपर 1 बोरा का रेट सेट करें।',
+                toastBillCreated: (no) => `बिल #${no} सफलतापूर्वक बन गया!`,
+                toastCopied: 'बिल मैसेज कॉपी हो गया! कहीं भी पेस्ट करें।',
+                toastCopyError: 'कॉपी करने में समस्या आई।',
+                toastEnterShopName: 'कृपया कंपनी या दुकान का नाम लिखें।',
+                toastShopUpdated: 'कंपनी का नाम अपडेट हो गया!',
+                toastLangSwitched: 'भाषा हिंदी में बदल दी गई है।',
+                toastNoExportData: 'एक्सपोर्ट करने के लिए कोई बिक्री रिकॉर्ड नहीं है।',
+                toastExportSuccess: 'CSV रिपोर्ट डाउनलोड हो गई!',
+                confirmSettleTitle: 'बकाया राशि जमा करें?',
+                confirmSettleMsg: (name, due) => `ग्राहक ${name} के बकाया ₹${due} को पूरा जमा (Paid) मार्क करें?`,
+                confirmSettleYes: 'हाँ, पूरा जमा करें',
+                toastSettled: (no) => `बिल #${no} का बकाया जमा हो गया!`,
+                confirmDeleteTitle: 'यह बिल रिकॉर्ड हटाएं?',
+                confirmDeleteMsg: (no, name, sacks) => `बिल #${no} (${name} - ${sacks} बोरा) हमेशा के लिए डिलीट हो जाएगा।`,
+                confirmDeleteYes: 'हाँ, डिलीट करें',
+                toastDeleted: 'रिकॉर्ड हटा दिया गया।',
+                // WhatsApp / SMS Bill Message
+                msgSubtitle: 'चूड़ा (Flattened Rice) बिक्री बिल',
+                msgBillNo: 'बिल नं',
+                msgDateTime: 'तारीख/समय',
+                msgCustomer: 'ग्राहक',
+                msgQty: 'मात्रा',
+                msgRate: 'रेट',
+                msgTotal: 'कुल राशि',
+                msgPaid: 'जमा राशि',
+                msgDue: (due) => `⚠️ बकाया (Due): ₹${due}`,
+                msgFullPaid: '✅ स्थिति: पूरा भुगतान (Paid)',
+                msgThanks: 'धन्यवाद! 🙏'
+            },
+            en: {
+                pageTitle: 'RG CHURA MILL - Flattened Rice Billing & Sales Tracker',
+                defaultShopName: 'RG CHURA MILL',
+                defaultCustomerName: 'Cash Customer',
+                edit: 'Edit',
+                editShopTitle: 'Edit Company / Shop Name',
+                headerSubtitle: 'Flattened Rice (Chuda / Poha) Digital Billing & Ledger',
+                liveTimeLabel: 'Auto Live Time',
+                rateTitle: 'Rate Per Sack Setting',
+                rateDesc: 'Set the price of 1 sack of Flattened Rice here; bills calculate automatically.',
+                oneSackLabel: '1 Sack = ₹',
+                setRateBtn: 'Set Rate',
+                dashboardHeading: 'Sales Summary Dashboard',
+                filterToday: 'Today',
+                filterAll: 'All Time',
+                statSacksTitle: 'Total Sacks Sold',
+                sackUnit: 'Sack',
+                sackUnitPlural: 'Sacks',
+                billsToday: 'bills today',
+                billsTotal: 'total bills',
+                statSalesTitle: 'Total Sales',
+                statSalesSub: 'Total billed amount',
+                statPaidTitle: 'Amount Received (Paid)',
+                statPaidSub: 'Cash / Online received',
+                statDueTitle: 'Total Pending (Due)',
+                statDueSub: 'Balance due from buyers',
+                newBillTitle: 'Create New Sale & Bill',
+                newBillSub: 'Enter details, bill generates automatically',
+                autoBillBadge: 'Auto Bill',
+                custNameLabel: 'Customer Name',
+                optionalTag: '(Optional)',
+                custNamePlaceholder: 'e.g. Ramesh Kumar / Gupta Kirana Store',
+                custPhoneLabel: 'Mobile Number (For WhatsApp / SMS)',
+                custPhonePlaceholder: 'Enter 10-digit mobile number',
+                sacksQtyLabel: 'Number of Sacks Sold',
+                rateTag: 'Rate',
+                quickSelect: 'Quick select:',
+                totalBillLabel: 'Total Bill Amount',
+                amountPaidLabel: 'Amount Paid (₹)',
+                fullPaidBtn: 'Full Paid',
+                balanceDueLabel: 'Balance Due (₹)',
+                statusPaidBadge: 'Paid',
+                statusDueBadge: 'Due',
+                statusChangeBadge: (amt) => `Change ₹${amt}`,
+                dateTimeLabel: 'Date & Time',
+                autoSaveText: 'Auto-saved on bill creation',
+                createBillBtn: 'Create Bill & Send WhatsApp/SMS',
+                historyTitle: 'Sales History & Customer Bills',
+                historySub: 'Click any bill to re-send via WhatsApp or SMS anytime',
+                searchPlaceholder: 'Search name or mobile...',
+                optAll: 'All Bills',
+                optDue: 'Due Only',
+                optPaid: 'Paid Only',
+                exportCsvBtn: 'CSV',
+                emptyTitle: 'No sales records found',
+                emptyDesc: 'Create your first Flattened Rice sale bill on the left; it will appear here.',
+                cardDueTag: 'Due',
+                cardPaidTag: 'Paid',
+                cardTotalTag: 'Total',
+                cardPaidSubTag: 'Paid',
+                cardBillBtn: 'Bill',
+                cardSettleBtn: 'Settle',
+                cardSettleTitle: 'Mark Due as Paid',
+                cardDeleteTitle: 'Delete',
+                modalReady: 'Digital Bill is Ready!',
+                receiptMemo: 'CASH / CREDIT MEMO (BILL RECEIPT)',
+                receiptShopSub: 'Wholesale & Retail Flattened Rice (Chuda) Mill',
+                receiptBillNo: 'Bill No:',
+                receiptDateTime: 'Date/Time:',
+                receiptCustName: 'Customer Name:',
+                receiptCustPhone: 'Mobile Number:',
+                receiptItemHeader: 'Item Description',
+                receiptAmountHeader: 'Amount',
+                receiptProductTitle: 'Flattened Rice (Chuda)',
+                perSackText: 'per sack',
+                receiptTotal: 'Total Bill Amount:',
+                receiptPaid: 'Amount Paid:',
+                receiptDue: 'Balance Due:',
+                receiptThanks: 'Thank you! Please visit again. 🙏',
+                sendWhatsappBtn: 'Send Bill on WhatsApp',
+                sendSmsBtn: 'Send via SMS',
+                copyBillBtn: 'Copy Bill Text',
+                shopModalTitle: 'Set Company / Shop Name',
+                shopModalLabel: 'Your Company / Mill Name (Shown on receipts)',
+                cancelBtn: 'Cancel',
+                saveBtn: 'Save',
+                noStopBtn: 'No, Cancel',
+                // Toasts & Confirmations
+                toastSaveError: 'Error saving data to browser storage.',
+                toastInvalidRate: 'Please enter a valid rate (₹) for 1 sack!',
+                toastRateSaved: (rate) => `Rate per sack set to ₹${rate}!`,
+                toastInvalidPhone: 'Please enter a valid 10-digit mobile number.',
+                toastInvalidSacks: 'Please enter a valid number of sacks sold.',
+                toastSetRateFirst: 'Please set the rate per sack at the top first.',
+                toastBillCreated: (no) => `Bill #${no} created successfully!`,
+                toastCopied: 'Bill message copied! You can paste it anywhere.',
+                toastCopyError: 'Failed to copy bill text.',
+                toastEnterShopName: 'Please enter your company or shop name.',
+                toastShopUpdated: 'Company name updated!',
+                toastLangSwitched: 'Language switched to English.',
+                toastNoExportData: 'No sales records available to export.',
+                toastExportSuccess: 'CSV report downloaded!',
+                confirmSettleTitle: 'Mark Balance as Paid?',
+                confirmSettleMsg: (name, due) => `Mark ₹${due} balance due from ${name} as fully Paid?`,
+                confirmSettleYes: 'Yes, Mark Paid',
+                toastSettled: (no) => `Balance for Bill #${no} marked as Paid!`,
+                confirmDeleteTitle: 'Delete this Bill Record?',
+                confirmDeleteMsg: (no, name, sacks) => `Bill #${no} (${name} - ${sacks} Sack) will be permanently deleted.`,
+                confirmDeleteYes: 'Yes, Delete',
+                toastDeleted: 'Record deleted.',
+                // WhatsApp / SMS Bill Message
+                msgSubtitle: 'Flattened Rice (Chuda) Sales Receipt',
+                msgBillNo: 'Bill No',
+                msgDateTime: 'Date/Time',
+                msgCustomer: 'Customer',
+                msgQty: 'Quantity',
+                msgRate: 'Rate',
+                msgTotal: 'Total Amount',
+                msgPaid: 'Amount Paid',
+                msgDue: (due) => `⚠️ Balance Due: ₹${due}`,
+                msgFullPaid: '✅ Status: Fully Paid',
+                msgThanks: 'Thank you for your business! 🙏'
+            }
+        };
+
+        // ==========================================
+        // STATE & STORAGE MANAGEMENT
+        // ==========================================
+        const STORAGE_KEYS = {
+            RATE: 'chuda_app_rate_per_sack',
+            SALES: 'chuda_app_sales_records',
+            SHOP_NAME: 'chuda_app_shop_name',
+            BILL_COUNTER: 'chuda_app_bill_counter',
+            LANG: 'chuda_app_language'
+        };
+
+        let currentLang = 'hi'; // 'hi' | 'en'
+        let ratePerSack = 1500;
+        let shopName = 'RG CHURA MILL';
+        let customShopNameSet = false;
+        let salesRecords = [];
+        let billCounter = 1001;
+        let dashboardFilter = 'today'; // 'today' | 'all'
+        let userEditedPaid = false;
+        let activeBillForModal = null;
+
+        function t(key, ...args) {
+            const val = I18N[currentLang][key];
+            return typeof val === 'function' ? val(...args) : val;
+        }
+
+        // Initialize App on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            applyLanguageUI(false);
+            startLiveClock();
+            calculateBillLive();
+            updateDashboard();
+            renderSalesHistory();
+        });
+
+        function loadFromStorage() {
+            try {
+                const savedLang = localStorage.getItem(STORAGE_KEYS.LANG);
+                if (savedLang === 'hi' || savedLang === 'en') {
+                    currentLang = savedLang;
+                }
+
+                const savedRate = localStorage.getItem(STORAGE_KEYS.RATE);
+                if (savedRate && !isNaN(parseFloat(savedRate))) {
+                    ratePerSack = parseFloat(savedRate);
+                }
+                document.getElementById('rate-per-sack').value = ratePerSack;
+                document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
+
+                const savedShop = localStorage.getItem(STORAGE_KEYS.SHOP_NAME);
+                if (savedShop && savedShop.trim()) {
+                    shopName = savedShop.trim();
+                    customShopNameSet = true;
+                } else {
+                    shopName = I18N[currentLang].defaultShopName;
+                }
+                document.getElementById('header-shop-name').textContent = shopName;
+
+                const savedCounter = localStorage.getItem(STORAGE_KEYS.BILL_COUNTER);
+                if (savedCounter && !isNaN(parseInt(savedCounter))) {
+                    billCounter = parseInt(savedCounter);
+                }
+
+                const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+                if (savedSales) {
+                    salesRecords = JSON.parse(savedSales);
+                }
+            } catch (err) {
+                console.error('Storage load error:', err);
+            }
+        }
+
+        // ==========================================
+        // LANGUAGE SWITCHER (HINDI <-> ENGLISH)
+        // ==========================================
+        function setLanguage(lang) {
+            if (lang !== 'hi' && lang !== 'en') return;
+            if (currentLang === lang) return;
+
+            currentLang = lang;
+            localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+
+            if (!customShopNameSet) {
+                shopName = I18N[currentLang].defaultShopName;
+                document.getElementById('header-shop-name').textContent = shopName;
+            }
+
+            applyLanguageUI(true);
+        }
+
+        function applyLanguageUI(showNotification = false) {
+            document.documentElement.lang = currentLang;
+            document.title = t('pageTitle');
+
+            // Update toggle button styles
+            const hiBtn = document.getElementById('lang-btn-hi');
+            const enBtn = document.getElementById('lang-btn-en');
+            if (currentLang === 'hi') {
+                hiBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm';
+                enBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white';
+            } else {
+                enBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm';
+                hiBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white';
+            }
+
+            // Translate all elements with data-i18n attribute
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (I18N[currentLang][key]) {
+                    el.textContent = t(key);
+                }
+            });
+
+            // Translate placeholders & titles
+            document.getElementById('header-edit-btn').title = t('editShopTitle');
+            document.getElementById('customer-name').placeholder = t('custNamePlaceholder');
+            document.getElementById('customer-phone').placeholder = t('custPhonePlaceholder');
+            document.getElementById('search-input').placeholder = t('searchPlaceholder');
+
+            // Update quick sack preset chips
+            document.querySelectorAll('.preset-sack-btn').forEach(btn => {
+                const qty = Number(btn.getAttribute('data-qty'));
+                const unit = qty === 1 ? t('sackUnit') : t('sackUnitPlural');
+                btn.textContent = `${qty} ${unit}`;
+            });
+
+            // Re-render dynamic numbers, formulas, dashboard, history, and open modal if any
+            calculateBillLive();
+            updateDashboard();
+            renderSalesHistory();
+
+            if (activeBillForModal) {
+                openBillModal(activeBillForModal);
+            }
+
+            if (showNotification) {
+                showToast(t('toastLangSwitched'), 'info');
+            }
+        }
+
+        function saveSalesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(salesRecords));
+                localStorage.setItem(STORAGE_KEYS.BILL_COUNTER, billCounter.toString());
+            } catch (err) {
+                showToast(t('toastSaveError'), 'error');
+            }
+        }
+
+        // ==========================================
+        // LIVE DATE & TIME CLOCK (ऑटोमैटिक समय)
+        // ==========================================
+        function getFormattedDateTime(dateObj = new Date()) {
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const year = dateObj.getFullYear();
+
+            let hours = dateObj.getHours();
+            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+            const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const strHours = String(hours).padStart(2, '0');
+
+            return {
+                dateStr: `${day}/${month}/${year}`,
+                timeStr: `${strHours}:${minutes} ${ampm}`,
+                fullStr: `${day}/${month}/${year}, ${strHours}:${minutes}:${seconds} ${ampm}`,
+                shortFullStr: `${day}/${month}/${year} • ${strHours}:${minutes} ${ampm}`,
+                isoDate: `${year}-${month}-${day}`
+            };
+        }
+
+        function startLiveClock() {
+            const updateClock = () => {
+                const now = getFormattedDateTime(new Date());
+                document.getElementById('live-clock').textContent = now.fullStr;
+                document.getElementById('form-live-timestamp').textContent = now.shortFullStr;
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // ==========================================
+        // RATE SETTING & LIVE CALCULATION
+        // ==========================================
+        function handleRateChange() {
+            const inputVal = parseFloat(document.getElementById('rate-per-sack').value);
+            if (!isNaN(inputVal) && inputVal >= 0) {
+                ratePerSack = inputVal;
+                localStorage.setItem(STORAGE_KEYS.RATE, ratePerSack.toString());
+                document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
+                calculateBillLive();
+            }
+        }
+
+        function saveRateExplicitly() {
+            const inputVal = parseFloat(document.getElementById('rate-per-sack').value);
+            if (isNaN(inputVal) || inputVal <= 0) {
+                showToast(t('toastInvalidRate'), 'error');
+                return;
+            }
+            ratePerSack = inputVal;
+            localStorage.setItem(STORAGE_KEYS.RATE, ratePerSack.toString());
+            document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
+            calculateBillLive();
+            showToast(t('toastRateSaved', formatNumber(ratePerSack)), 'success');
+        }
+
+        function adjustSacks(delta) {
+            const sacksInput = document.getElementById('sacks-count');
+            let current = parseFloat(sacksInput.value) || 0;
+            let next = Math.max(0.5, current + delta);
+            next = Math.round(next * 100) / 100;
+            sacksInput.value = next;
+            calculateBillLive();
+        }
+
+        function setSacks(val) {
+            document.getElementById('sacks-count').value = val;
+            calculateBillLive();
+        }
+
+        function setFullPaid() {
+            const sacks = parseFloat(document.getElementById('sacks-count').value) || 0;
+            const total = Math.round(sacks * ratePerSack * 100) / 100;
+            document.getElementById('amount-paid').value = total;
+            userEditedPaid = true;
+            calculateBillLive();
+        }
+
+        function calculateBillLive() {
+            const sacks = parseFloat(document.getElementById('sacks-count').value) || 0;
+            const totalAmount = Math.round(sacks * ratePerSack * 100) / 100;
+            const unitLabel = sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+
+            // Update Total Display & Formula Hint
+            document.getElementById('live-total-amount').textContent = `₹${formatNumber(totalAmount)}`;
+            document.getElementById('calc-formula-hint').textContent = `${sacks} ${unitLabel} × ₹${formatNumber(ratePerSack)}`;
+
+            // Auto-fill paid amount as full by default until user manually edits paid field
+            const paidInput = document.getElementById('amount-paid');
+            if (!userEditedPaid) {
+                paidInput.value = totalAmount;
+            }
+
+            const paidAmount = parseFloat(paidInput.value) || 0;
+            const dueAmount = Math.max(0, Math.round((totalAmount - paidAmount) * 100) / 100);
+            const changeAmount = Math.max(0, Math.round((paidAmount - totalAmount) * 100) / 100);
+
+            const dueEl = document.getElementById('live-due-amount');
+            const badgeEl = document.getElementById('live-status-badge');
+            const dueBoxEl = document.getElementById('live-due-box');
+
+            dueEl.textContent = `₹${formatNumber(dueAmount)}`;
+
+            if (totalAmount === 0) {
+                badgeEl.textContent = '--';
+                badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-lg font-extrabold text-slate-700 flex items-center justify-between';
+            } else if (changeAmount > 0) {
+                badgeEl.textContent = t('statusChangeBadge', formatNumber(changeAmount));
+                badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-lg font-extrabold text-blue-800 flex items-center justify-between';
+            } else if (dueAmount <= 0) {
+                badgeEl.textContent = t('statusPaidBadge');
+                badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-lg font-extrabold text-emerald-800 flex items-center justify-between';
+            } else {
+                badgeEl.textContent = t('statusDueBadge');
+                badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700';
+                dueBoxEl.className = 'w-full px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-lg font-extrabold text-rose-700 flex items-center justify-between';
+            }
+        }
+
+        // ==========================================
+        // CREATE BILL & SAVE SALE
+        // ==========================================
+        function handleCreateBill(event) {
+            event.preventDefault();
+
+            const rawName = document.getElementById('customer-name').value.trim();
+            const name = rawName || t('defaultCustomerName');
+            const phone = document.getElementById('customer-phone').value.trim();
+            const sacks = parseFloat(document.getElementById('sacks-count').value);
+            const paidInputVal = document.getElementById('amount-paid').value;
+            const paidAmount = paidInputVal === '' ? 0 : parseFloat(paidInputVal);
+
+            if (!/^[0-9]{10}$/.test(phone)) {
+                showToast(t('toastInvalidPhone'), 'error');
+                return;
+            }
+            if (isNaN(sacks) || sacks <= 0) {
+                showToast(t('toastInvalidSacks'), 'error');
+                return;
+            }
+            if (isNaN(ratePerSack) || ratePerSack <= 0) {
+                showToast(t('toastSetRateFirst'), 'error');
+                return;
+            }
+
+            const totalAmount = Math.round(sacks * ratePerSack * 100) / 100;
+            const validPaid = Math.max(0, Math.round(paidAmount * 100) / 100);
+            const dueAmount = Math.max(0, Math.round((totalAmount - validPaid) * 100) / 100);
+
+            // Capture exact automatic Date & Time at bill creation
+            const nowInfo = getFormattedDateTime(new Date());
+
+            const newSale = {
+                id: Date.now().toString(),
+                billNo: billCounter++,
+                customerName: name,
+                customerPhone: phone,
+                sacks: sacks,
+                ratePerSack: ratePerSack,
+                totalAmount: totalAmount,
+                paidAmount: validPaid,
+                dueAmount: dueAmount,
+                dateStr: nowInfo.dateStr,
+                timeStr: nowInfo.timeStr,
+                fullTimestamp: nowInfo.shortFullStr,
+                isoDate: nowInfo.isoDate
+            };
+
+            // Save to top of list
+            salesRecords.unshift(newSale);
+            saveSalesToStorage();
+
+            // Refresh UI
+            updateDashboard();
+            renderSalesHistory();
+
+            // Reset Form for Next Customer
+            document.getElementById('customer-name').value = '';
+            document.getElementById('customer-phone').value = '';
+            document.getElementById('sacks-count').value = '1';
+            userEditedPaid = false;
+            calculateBillLive();
+
+            // Show Digital Bill Receipt Modal with WhatsApp / SMS links
+            openBillModal(newSale);
+            showToast(t('toastBillCreated', newSale.billNo), 'success');
+        }
+
+        // ==========================================
+        // DIGITAL BILL MODAL & WHATSAPP / SMS LINKS
+        // ==========================================
+        function generateBillMessageText(sale) {
+            const unitLabel = sale.sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+            const statusText = sale.dueAmount > 0
+                ? t('msgDue', formatNumber(sale.dueAmount))
+                : t('msgFullPaid');
+
+            return [
+                `*🧾 ${shopName}*`,
+                t('msgSubtitle'),
+                `--------------------------------`,
+                `${t('msgBillNo')}: *#${sale.billNo}*`,
+                `${t('msgDateTime')}: ${sale.fullTimestamp}`,
+                `${t('msgCustomer')}: *${sale.customerName}*`,
+                `--------------------------------`,
+                `• ${t('msgQty')}: *${sale.sacks} ${unitLabel}*`,
+                `• ${t('msgRate')}: ₹${formatNumber(sale.ratePerSack)} / ${t('sackUnit')}`,
+                `• *${t('msgTotal')}: ₹${formatNumber(sale.totalAmount)}*`,
+                `• ${t('msgPaid')}: ₹${formatNumber(sale.paidAmount)}`,
+                statusText,
+                `--------------------------------`,
+                t('msgThanks')
+            ].join('\n');
+        }
+
+        function openBillModal(sale) {
+            activeBillForModal = sale;
+
+            document.getElementById('modal-shop-name').textContent = shopName;
+            document.getElementById('modal-bill-no').textContent = `#${sale.billNo}`;
+            document.getElementById('modal-bill-date').textContent = sale.fullTimestamp;
+            document.getElementById('modal-customer-name').textContent = sale.customerName;
+            document.getElementById('modal-customer-phone').textContent = `+91 ${sale.customerPhone}`;
+            document.getElementById('modal-sacks').textContent = sale.sacks;
+            document.getElementById('modal-rate').textContent = formatNumber(sale.ratePerSack);
+            document.getElementById('modal-total').textContent = `₹${formatNumber(sale.totalAmount)}`;
+            document.getElementById('modal-summary-total').textContent = `₹${formatNumber(sale.totalAmount)}`;
+            document.getElementById('modal-summary-paid').textContent = `₹${formatNumber(sale.paidAmount)}`;
+            document.getElementById('modal-summary-due').textContent = `₹${formatNumber(sale.dueAmount)}`;
+
+            const dueRow = document.getElementById('modal-due-row');
+            if (sale.dueAmount > 0) {
+                dueRow.className = 'flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100 text-rose-600';
+            } else {
+                dueRow.className = 'flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100 text-emerald-600';
+            }
+
+            // Build WhatsApp & SMS URLs in active language
+            const billText = generateBillMessageText(sale);
+            const encodedText = encodeURIComponent(billText);
+
+            const waUrl = `https://wa.me/91${sale.customerPhone}?text=${encodedText}`;
+            const smsUrl = `sms:+91${sale.customerPhone}?body=${encodedText}`;
+
+            document.getElementById('modal-whatsapp-btn').href = waUrl;
+            document.getElementById('modal-sms-btn').href = smsUrl;
+
+            const modal = document.getElementById('bill-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBillModal() {
+            const modal = document.getElementById('bill-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeBillForModal = null;
+        }
+
+        function copyCurrentBillText() {
+            if (!activeBillForModal) return;
+            const text = generateBillMessageText(activeBillForModal);
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = text;
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(t('toastCopied'), 'success');
+            } catch (err) {
+                showToast(t('toastCopyError'), 'error');
+            }
+        }
+
+        // ==========================================
+        // DASHBOARD STATS & FILTERING
+        // ==========================================
+        function setDashboardFilter(filter) {
+            dashboardFilter = filter;
+            const todayBtn = document.getElementById('filter-today-btn');
+            const allBtn = document.getElementById('filter-all-btn');
+
+            if (filter === 'today') {
+                todayBtn.className = 'px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                allBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                allBtn.className = 'px-3 py-1 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                todayBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            const todayIso = getFormattedDateTime(new Date()).isoDate;
+            const filtered = dashboardFilter === 'today'
+                ? salesRecords.filter(item => item.isoDate === todayIso)
+                : salesRecords;
+
+            let totalSacks = 0;
+            let totalSales = 0;
+            let totalPaid = 0;
+            let totalDue = 0;
+
+            filtered.forEach(item => {
+                totalSacks += Number(item.sacks) || 0;
+                totalSales += Number(item.totalAmount) || 0;
+                totalPaid += Number(item.paidAmount) || 0;
+                totalDue += Number(item.dueAmount) || 0;
+            });
+
+            totalSacks = Math.round(totalSacks * 100) / 100;
+            const unitText = totalSacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+            const billsSuffix = dashboardFilter === 'today' ? t('billsToday') : t('billsTotal');
+
+            document.getElementById('stat-total-sacks').innerHTML = `${formatNumber(totalSacks)} <span class="text-sm font-semibold text-slate-500">${unitText}</span>`;
+            document.getElementById('stat-bills-count').textContent = `${filtered.length} ${billsSuffix}`;
+            document.getElementById('stat-total-sales').textContent = `₹${formatNumber(totalSales)}`;
+            document.getElementById('stat-total-paid').textContent = `₹${formatNumber(totalPaid)}`;
+            document.getElementById('stat-total-due').textContent = `₹${formatNumber(totalDue)}`;
+        }
+
+        // ==========================================
+        // SALES HISTORY RENDER & ACTIONS
+        // ==========================================
+        function renderSalesHistory() {
+            const container = document.getElementById('sales-list-container');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('status-filter').value;
+
+            const filteredList = salesRecords.filter(sale => {
+                const matchesSearch =
+                    sale.customerName.toLowerCase().includes(searchQuery) ||
+                    sale.customerPhone.includes(searchQuery) ||
+                    String(sale.billNo).includes(searchQuery);
+
+                const matchesStatus =
+                    statusFilter === 'all' ||
+                    (statusFilter === 'due' && sale.dueAmount > 0) ||
+                    (statusFilter === 'paid' && sale.dueAmount <= 0);
+
+                return matchesSearch && matchesStatus;
+            });
+
+            if (filteredList.length === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center space-y-2">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+                            <i class="fa-solid fa-file-invoice"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-700 text-base">${t('emptyTitle')}</h3>
+                        <p class="text-xs text-slate-500 max-w-xs mx-auto">${t('emptyDesc')}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredList.map(sale => {
+                const isDue = sale.dueAmount > 0;
+                const unitLabel = sale.sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+                const billText = encodeURIComponent(generateBillMessageText(sale));
+                const waUrl = `https://wa.me/91${sale.customerPhone}?text=${billText}`;
+                const smsUrl = `sms:+91${sale.customerPhone}?body=${billText}`;
+
+                return `
+                    <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                        <div class="space-y-1 flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-200 text-slate-700">#${sale.billNo}</span>
+                                <h4 class="font-bold text-slate-900 text-base truncate">${escapeHtml(sale.customerName)}</h4>
+                                ${isDue
+                                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${t('cardDueTag')}: ₹${formatNumber(sale.dueAmount)}</span>`
+                                    : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${t('cardPaidTag')}</span>`
+                                }
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                <span><i class="fa-solid fa-phone text-[10px] mr-1"></i>+91 ${sale.customerPhone}</span>
+                                <span><i class="fa-regular fa-clock text-[10px] mr-1"></i>${sale.fullTimestamp}</span>
+                            </div>
+
+                            <div class="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                                <span class="font-bold text-amber-800 bg-amber-100/80 px-2.5 py-0.5 rounded-md">
+                                    ${sale.sacks} ${unitLabel} × ₹${formatNumber(sale.ratePerSack)}
+                                </span>
+                                <span class="font-extrabold text-slate-800">
+                                    ${t('cardTotalTag')}: ₹${formatNumber(sale.totalAmount)}
+                                </span>
+                                <span class="text-emerald-700 font-semibold">
+                                    (${t('cardPaidSubTag')}: ₹${formatNumber(sale.paidAmount)})
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+                            <button onclick="viewBillById('${sale.id}')" title="${t('cardBillBtn')}"
+                                class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-receipt"></i>
+                                <span class="sm:hidden md:inline">${t('cardBillBtn')}</span>
+                            </button>
+
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" title="WhatsApp"
+                                class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1 transition">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>WhatsApp</span>
+                            </a>
+
+                            <a href="${smsUrl}" title="SMS"
+                                class="px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-comment-sms text-sm"></i>
+                                <span>SMS</span>
+                            </a>
+
+                            ${isDue ? `
+                                <button onclick="confirmMarkAsPaid('${sale.id}')" title="${t('cardSettleTitle')}"
+                                    class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-check-double"></i> ${t('cardSettleBtn')}
+                                </button>
+                            ` : ''}
+
+                            <button onclick="confirmDeleteSale('${sale.id}')" title="${t('cardDeleteTitle')}"
+                                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function viewBillById(id) {
+            const sale = salesRecords.find(s => s.id === id);
+            if (sale) {
+                openBillModal(sale);
+            }
+        }
+
+        function exportSalesCSV() {
+            if (!salesRecords || salesRecords.length === 0) {
+                showToast(t('toastNoExportData'), 'info');
+                return;
+            }
+
+            const headers = ['Bill No', 'Date', 'Time', 'Customer Name', 'Mobile', 'Sacks', 'Rate Per Sack (INR)', 'Total Amount (INR)', 'Paid Amount (INR)', 'Due Amount (INR)'];
+            const rows = salesRecords.map(sale => [
+                sale.billNo,
+                `"${sale.dateStr}"`,
+                `"${sale.timeStr}"`,
+                `"${(sale.customerName || '').replace(/"/g, '""')}"`,
+                `"${sale.customerPhone}"`,
+                sale.sacks,
+                sale.ratePerSack,
+                sale.totalAmount,
+                sale.paidAmount,
+                sale.dueAmount
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const todayIso = getFormattedDateTime(new Date()).isoDate;
+
+            link.href = url;
+            link.setAttribute('download', `${shopName.replace(/\s+/g, '_')}_Sales_${todayIso}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(t('toastExportSuccess'), 'success');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function confirmMarkAsPaid(id) {
+            const sale = salesRecords.find(s => s.id === id);
+            if (!sale) return;
+
+            openConfirmModal({
+                title: t('confirmSettleTitle'),
+                message: t('confirmSettleMsg', sale.customerName, formatNumber(sale.dueAmount)),
+                btnText: t('confirmSettleYes'),
+                btnColorClass: 'bg-emerald-600 hover:bg-emerald-700',
+                iconClass: 'fa-solid fa-indian-rupee-sign',
+                iconBgClass: 'bg-emerald-100 text-emerald-600',
+                onConfirm: () => {
+                    sale.paidAmount = sale.totalAmount;
+                    sale.dueAmount = 0;
+                    saveSalesToStorage();
+                    updateDashboard();
+                    renderSalesHistory();
+                    showToast(t('toastSettled', sale.billNo), 'success');
+                }
+            });
+        }
+
+        function confirmDeleteSale(id) {
+            const sale = salesRecords.find(s => s.id === id);
+            if (!sale) return;
+
+            openConfirmModal({
+                title: t('confirmDeleteTitle'),
+                message: t('confirmDeleteMsg', sale.billNo, sale.customerName, sale.sacks),
+                btnText: t('confirmDeleteYes'),
+                btnColorClass: 'bg-rose-600 hover:bg-rose-700',
+                iconClass: 'fa-solid fa-trash-can',
+                iconBgClass: 'bg-rose-100 text-rose-600',
+                onConfirm: () => {
+                    salesRecords = salesRecords.filter(s => s.id !== id);
+                    saveSalesToStorage();
+                    updateDashboard();
+                    renderSalesHistory();
+                    showToast(t('toastDeleted'), 'info');
+                }
+            });
+        }
+
+        // ==========================================
+        // SHOP NAME EDIT MODAL
+        // ==========================================
+        function openShopEditModal() {
+            document.getElementById('shop-name-input').value = shopName;
+            const modal = document.getElementById('shop-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeShopEditModal() {
+            const modal = document.getElementById('shop-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveShopName() {
+            const val = document.getElementById('shop-name-input').value.trim();
+            if (!val) {
+                showToast(t('toastEnterShopName'), 'error');
+                return;
+            }
+            shopName = val;
+            customShopNameSet = true;
+            localStorage.setItem(STORAGE_KEYS.SHOP_NAME, shopName);
+            document.getElementById('header-shop-name').textContent = shopName;
+            closeShopEditModal();
+            showToast(t('toastShopUpdated'), 'success');
+        }
+
+        // ==========================================
+        // HELPERS & TOAST NOTIFICATIONS
+        // ==========================================
+        function formatNumber(num) {
+            return Number(num).toLocaleString('en-IN', {
+                maximumFractionDigits: 2
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-slate-800 text-white border-amber-500'
+            };
+
+            const icons = {
+                success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
+                error: '<i class="fa-solid fa-circle-exclamation text-rose-200"></i>',
+                info: '<i class="fa-solid fa-circle-info text-amber-400"></i>'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
