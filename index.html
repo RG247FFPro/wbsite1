@@ -120,7 +120,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- ===================================================================== -->
-  <!-- VIEW 1: CUSTOMER QR EXPERIENCE (ROYAL DARBAR TABLE 5 MOBILE MENU)     -->
+  <!-- VIEW 1: CUSTOMER QR EXPERIENCE (ROYAL DARBAR MOBILE MENU)             -->
   <!-- ===================================================================== -->
   <main id="view-customer" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1023,6 +1023,8 @@
       owner: { id: 'owner', pin: '9999', label: 'Owner', defaultView: 'owner' }
     };
 
+    const LIVE_SHARED_STORAGE_KEY = 'royal_darbar_live_shared_v1';
+
     function createCleanEveningState() {
       return {
         upsellShown: false,
@@ -1053,6 +1055,41 @@
         ],
         activityFeed: []
       };
+    }
+
+    function saveSharedLiveState() {
+      try {
+        const payload = {
+          table5Order: state.table5Order,
+          kdsTickets: state.kdsTickets,
+          serviceAlerts: state.serviceAlerts,
+          ownerStats: state.ownerStats,
+          floorTables: state.floorTables,
+          activityFeed: state.activityFeed
+        };
+        localStorage.setItem(LIVE_SHARED_STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {}
+    }
+
+    function loadSharedLiveState() {
+      try {
+        const raw = localStorage.getItem(LIVE_SHARED_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+        if ('table5Order' in parsed) state.table5Order = parsed.table5Order;
+        if (Array.isArray(parsed.kdsTickets)) state.kdsTickets = parsed.kdsTickets;
+        if (Array.isArray(parsed.serviceAlerts)) state.serviceAlerts = parsed.serviceAlerts;
+        if (parsed.ownerStats && typeof parsed.ownerStats === 'object') {
+          state.ownerStats = { ...state.ownerStats, ...parsed.ownerStats };
+        }
+        if (Array.isArray(parsed.floorTables) && parsed.floorTables.length > 0) {
+          state.floorTables = parsed.floorTables;
+        }
+        if (Array.isArray(parsed.activityFeed)) {
+          state.activityFeed = parsed.activityFeed;
+        }
+      } catch (err) {}
     }
 
     const initialEvening = createCleanEveningState();
@@ -1286,6 +1323,7 @@
       renderKDS();
       notifyKitchenBadge();
       addActivityLog('droplets', 'text-sky-600 bg-sky-50', `${req.table} tapped "${label}" — Waiter alerted silently.`);
+      saveSharedLiveState();
       showToast(`Sent "${label}" to Royal Darbar staff! A waiter is on the way.`, 'water');
     }
 
@@ -1678,6 +1716,8 @@
       const ticketId = 'KOT-' + Math.floor(100 + Math.random() * 900);
       const tableLabel = state.orderMode === 'delivery' ? 'Home Delivery' : 'Table 5';
       const nowMs = Date.now();
+      const { total } = getBillTotals();
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
 
       const newTicket = {
         id: ticketId,
@@ -1703,7 +1743,6 @@
       if (t5 && state.orderMode !== 'delivery') {
         t5.status = 'dining';
         t5.guests = Math.max(t5.guests, state.splitWays || 4);
-        const { total } = getBillTotals();
         t5.bill = `Active ₹${total}`;
       }
 
@@ -1713,8 +1752,13 @@
       renderKDS();
       renderOwnerDashboard();
       notifyKitchenBadge();
-      addActivityLog('flame', 'text-red-600 bg-red-50', `${tableLabel} sent ${ticketId} (${state.cart.reduce((s, i) => s + i.qty, 0)} items) straight to Kitchen KDS.`);
-      showToast(`Order ${ticketId} sent to Royal Darbar Kitchen! Wi-Fi unlocked.`, 'success');
+      addActivityLog(
+        'flame',
+        'text-red-600 bg-red-50',
+        `${tableLabel} sent ${ticketId} (${totalQty} items • ₹${total}) straight to Kitchen & Owner Live.`
+      );
+      saveSharedLiveState();
+      showToast(`Order ${ticketId} sent to Kitchen & Owner Live! Wi-Fi unlocked.`, 'success');
     }
 
     function updateTable5OrderTracker() {
@@ -1761,17 +1805,21 @@
         alert.resolved = true;
         playChime('soft');
         renderKDS();
+        saveSharedLiveState();
         showToast(`Marked "${alert.label}" delivered for ${alert.table}`, 'success');
       }
     }
 
     // --- KITCHEN & STAFF DISPLAY RENDERING ---
     function notifyKitchenBadge() {
-      if (state.authRole && state.activeRole !== 'kitchen') {
-        const badge = document.getElementById('badge-kitchen');
-        const pending = state.kdsTickets.filter(t => t.status !== 'served').length + state.serviceAlerts.filter(a => !a.resolved).length;
+      const badge = document.getElementById('badge-kitchen');
+      if (!badge) return;
+      const pending = state.kdsTickets.filter(t => t.status !== 'served').length + state.serviceAlerts.filter(a => !a.resolved).length;
+      if (pending > 0 && state.activeRole !== 'kitchen') {
         badge.textContent = pending;
         badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
       }
     }
 
@@ -1797,6 +1845,7 @@
       renderOwnerDashboard();
       const statusLabel = nextStatus === 'cooking' ? 'Preparing on Stove' : 'Served to Table';
       addActivityLog('chef-hat', 'text-emerald-600 bg-emerald-50', `Kitchen updated ${ticket.table} (${ticket.id}) → ${statusLabel}.`);
+      saveSharedLiveState();
       showToast(`${ticket.table} (${ticket.id}) marked as ${statusLabel}`, 'success');
     }
 
@@ -1943,10 +1992,12 @@
       );
 
       if (state.authRole === 'owner' && state.activeRole !== 'owner') {
-        document.getElementById('badge-owner').classList.remove('hidden');
+        const badgeOwner = document.getElementById('badge-owner');
+        if (badgeOwner) badgeOwner.classList.remove('hidden');
       }
 
       renderOwnerDashboard();
+      saveSharedLiveState();
       document.getElementById('upi-step-pay').classList.add('hidden');
       document.getElementById('upi-step-review').classList.remove('hidden');
       lucide.createIcons();
@@ -1975,6 +2026,7 @@
       closeUpiModal();
       playChime('success');
       renderOwnerDashboard();
+      saveSharedLiveState();
       showToast('Thank you! Your Google Review & UPI receipt are live on the Owner Dashboard.', 'success');
     }
 
@@ -2065,6 +2117,10 @@
       state.floorTables = fresh.floorTables;
       state.activityFeed = fresh.activityFeed;
 
+      try {
+        localStorage.removeItem(LIVE_SHARED_STORAGE_KEY);
+      } catch (err) {}
+
       updateTable5OrderTracker();
       renderMenu();
       renderCart();
@@ -2075,12 +2131,23 @@
 
     // --- INITIALIZATION ---
     window.addEventListener('DOMContentLoaded', () => {
+      loadSharedLiveState();
       try {
         const savedRole = sessionStorage.getItem('royal_darbar_auth_role');
         if (savedRole && AUTH_CREDENTIALS[savedRole]) {
           state.authRole = savedRole;
         }
       } catch (err) {}
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === LIVE_SHARED_STORAGE_KEY) {
+          loadSharedLiveState();
+          updateTable5OrderTracker();
+          renderKDS();
+          renderOwnerDashboard();
+          notifyKitchenBadge();
+        }
+      });
 
       renderCategories();
       renderMenu();
