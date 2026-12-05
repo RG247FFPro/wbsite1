@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-title" content="RG CHURA MILL">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="format-detection" content="telephone=no">
-    <title>RG CHURA MILL - चूड़ा बिलिंग और सेल खाता</title>
+    <title>RG CHURA MILL - Chura Billing & Sales Tracker</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans Devanagari & Inter -->
@@ -144,24 +144,32 @@
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <h1 id="header-shop-name" class="text-base sm:text-xl font-extrabold tracking-tight leading-tight truncate">RG CHURA MILL</h1>
-                        <button type="button" onclick="openShopEditModal()" id="header-edit-btn" title="दुकान का नाम बदलें" class="text-xs bg-white/20 hover:bg-white/30 active:scale-95 px-2.5 py-1 rounded-md transition flex items-center gap-1 shrink-0 min-h-[28px]">
-                            <i class="fa-solid fa-pen text-[10px]"></i> <span data-i18n="edit">एडिट</span>
+                        <h1 id="header-shop-name" class="text-lg sm:text-2xl font-extrabold tracking-tight truncate">RG CHURA MILL</h1>
+                        <button type="button" id="header-edit-btn" onclick="openShopEditModal()" title="Edit Company / Shop Name"
+                            class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-[11px] font-bold text-amber-50 flex items-center gap-1 transition shrink-0">
+                            <i class="fa-solid fa-pen text-[10px]"></i>
+                            <span data-i18n="edit">एडिट</span>
                         </button>
                     </div>
-                    <p data-i18n="headerSubtitle" class="text-xs text-amber-100 font-medium truncate">Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता</p>
+                    <p data-i18n="headerSubtitle" class="text-xs text-amber-100 font-medium truncate">Flattened Rice (Chura / Poha) Digital Billing & Ledger</p>
                 </div>
             </div>
 
-            <!-- Right Controls: Language Switcher + Live Clock -->
+            <!-- Right Controls: Auto-Send Webhook Setup + Language Switcher + Live Clock -->
             <div class="flex items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
+                <button type="button" onclick="openWebhookModal()" id="header-webhook-btn" title="Auto-Send Webhook / API Setup"
+                    class="px-2.5 py-1.5 rounded-xl bg-amber-950/35 hover:bg-amber-950/50 active:scale-95 border border-amber-200/30 text-xs font-extrabold text-amber-50 flex items-center gap-1.5 transition min-h-[34px]">
+                    <i class="fa-solid fa-bolt text-amber-300"></i>
+                    <span id="webhook-status-label" data-i18n="webhookBtn">Auto API</span>
+                </button>
+
                 <!-- 2-Language Toggle Switch (Hindi / English) -->
                 <div class="bg-amber-950/35 backdrop-blur-sm p-1 rounded-xl border border-amber-200/30 flex items-center shadow-inner" role="group" aria-label="Language Switcher">
-                    <button type="button" id="lang-btn-hi" onclick="setLanguage('hi')"
+                    <button type="button" id="lang-btn-hi" onclick="window.setLanguage('hi')"
                         class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-white text-amber-900 shadow-sm min-h-[32px]">
                         हिंदी
                     </button>
-                    <button type="button" id="lang-btn-en" onclick="setLanguage('en')"
+                    <button type="button" id="lang-btn-en" onclick="window.setLanguage('en')"
                         class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white min-h-[32px]">
                         English
                     </button>
@@ -182,54 +190,97 @@
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto px-3.5 sm:px-6 pt-5 space-y-6">
 
-        <!-- 1. RATE SETTING BAR (प्रति बोरा रेट सेटिंग) -->
-        <section class="bg-white rounded-2xl shadow-sm border border-amber-200/80 p-4 sm:p-5">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- 1. TWO CHURA TYPES & ONE-TIME RATE SETUP BAR -->
+        <section class="bg-white rounded-2xl shadow-sm border border-amber-200/80 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-start sm:items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 text-lg">
-                        <i class="fa-solid fa-tags"></i>
+                        <i class="fa-solid fa-layer-group"></i>
                     </div>
                     <div>
-                        <h2 data-i18n="rateTitle" class="text-base sm:text-lg font-bold text-slate-800">प्रति बोरा रेट सेटिंग (Rate Per Sack)</h2>
-                        <p data-i18n="rateDesc" class="text-xs sm:text-sm text-slate-500">1 बोरा चूड़ा का दाम यहाँ सेट करें, बिल अपने आप इस रेट से बनेगा।</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 data-i18n="typesSetupTitle" class="text-base sm:text-lg font-bold text-slate-800">2 Chura Types & One-Time Rates</h2>
+                            <span data-i18n="oneTimeBadge" class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                                One-Time Saved
+                            </span>
+                        </div>
+                        <p data-i18n="typesSetupDesc" class="text-xs sm:text-sm text-slate-500">Set custom names & one-time per-bag prices for Type 1 and Type 2 Chura. Saved prices stay locked for billing until you edit them.</p>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
-                    <label for="rate-per-sack" data-i18n="oneSackLabel" class="text-sm font-bold text-amber-900 pl-2 whitespace-nowrap">1 बोरा = ₹</label>
-                    <input type="number" id="rate-per-sack" inputmode="decimal" min="1" step="any" value="1500"
-                        class="w-28 sm:w-32 px-3 py-2 text-lg font-extrabold text-amber-950 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 text-right min-h-[44px]"
-                        oninput="handleRateChange()">
-                    <button type="button" onclick="saveRateExplicitly()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-semibold px-4 py-2.5 rounded-lg text-sm shadow-sm transition whitespace-nowrap min-h-[44px]">
-                        <i class="fa-solid fa-check mr-1"></i> <span data-i18n="setRateBtn">सेट करें</span>
-                    </button>
+                <button type="button" onclick="window.openTypesSetupModal(event)" id="open-types-setup-btn"
+                    class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2 shrink-0 min-h-[42px]">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span data-i18n="editTypesBtn">Edit Names & Rates</span>
+                </button>
+            </div>
+
+            <!-- Read-Only One-Time Saved Price Summary Cards for Type 1 & Type 2 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div onclick="selectChuraType('type1')" role="button" tabindex="0"
+                    class="flex items-center justify-between p-3 rounded-xl border border-amber-200/90 bg-amber-50/50 hover:bg-amber-50 cursor-pointer transition">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                            <span data-i18n="type1Tag">Chura Type 1</span>
+                        </div>
+                        <div id="summary-type1-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Chura Type 1</div>
+                    </div>
+                    <div class="text-right shrink-0 pl-3">
+                        <div id="summary-type1-price" class="text-lg font-extrabold text-amber-800">₹1,500</div>
+                        <div data-i18n="perBagShort" class="text-[11px] font-semibold text-slate-500">/ bag</div>
+                    </div>
+                </div>
+
+                <div onclick="selectChuraType('type2')" role="button" tabindex="0"
+                    class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100/70 cursor-pointer transition">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                            <span data-i18n="type2Tag">Chura Type 2</span>
+                        </div>
+                        <div id="summary-type2-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Chura Type 2</div>
+                    </div>
+                    <div class="text-right shrink-0 pl-3">
+                        <div id="summary-type2-price" class="text-lg font-extrabold text-slate-800">₹1,700</div>
+                        <div data-i18n="perBagShort" class="text-[11px] font-semibold text-slate-500">/ bag</div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- 2. SALES SUMMARY DASHBOARD (बिक्री का हिसाब-किताब) -->
+        <!-- 2. SALES SUMMARY DASHBOARD -->
         <section class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                    <i class="fa-solid fa-chart-pie text-amber-600"></i> <span data-i18n="dashboardHeading">बिक्री डैशबोर्ड (Sales Summary)</span>
+                    <i class="fa-solid fa-chart-pie text-amber-600"></i> <span data-i18n="dashboardHeading">Sales Summary Dashboard</span>
                 </h3>
-                <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-                    <button type="button" id="filter-today-btn" onclick="setDashboardFilter('today')" data-i18n="filterToday" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition min-h-[34px]">आज का (Today)</button>
-                    <button type="button" id="filter-all-btn" onclick="setDashboardFilter('all')" data-i18n="filterAll" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition min-h-[34px]">कुल अब तक (All Time)</button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Chura Type Breakdown Filter -->
+                    <select id="dashboard-type-filter" onchange="updateDashboard()" aria-label="Filter dashboard by Chura type"
+                        class="py-1.5 px-2.5 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[34px]">
+                        <option value="all" data-i18n="dashTypeAll">All Types</option>
+                        <option value="type1" id="dash-opt-type1">Chura Type 1</option>
+                        <option value="type2" id="dash-opt-type2">Chura Type 2</option>
+                    </select>
+
+                    <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
+                        <button type="button" id="filter-today-btn" onclick="setDashboardFilter('today')" data-i18n="filterToday" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition min-h-[34px]">Today</button>
+                        <button type="button" id="filter-all-btn" onclick="setDashboardFilter('all')" data-i18n="filterAll" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition min-h-[34px]">All Time</button>
+                    </div>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <!-- Total Sacks Sold -->
+                <!-- Total Bags Sold -->
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
                     <div class="flex items-center justify-between mb-1">
-                        <span data-i18n="statSacksTitle" class="text-xs sm:text-sm font-semibold text-slate-500">कुल बेचे गए बोरे</span>
+                        <span data-i18n="statSacksTitle" class="text-xs sm:text-sm font-semibold text-slate-500">Total Bags Sold</span>
                         <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center text-sm shrink-0">
                             <i class="fa-solid fa-sack-dollar"></i>
                         </span>
                     </div>
-                    <div class="text-xl sm:text-3xl font-extrabold text-slate-900" id="stat-total-sacks">0 <span class="text-sm font-semibold text-slate-500">बोरा</span></div>
-                    <p class="text-[11px] text-slate-400 mt-1" id="stat-bills-count">0 बिल बने</p>
+                    <div class="text-xl sm:text-3xl font-extrabold text-slate-900" id="stat-total-sacks">0 <span class="text-sm font-semibold text-slate-500">Bags</span></div>
+                    <p class="text-[11px] text-slate-400 mt-1" id="stat-bills-count">0 bills</p>
+                    <p class="text-[11px] font-medium text-amber-700 mt-0.5 truncate" id="stat-type-breakdown">T1: 0 • T2: 0</p>
                 </div>
 
                 <!-- Total Sales Amount -->
@@ -308,57 +359,83 @@
                     <!-- Customer Mobile Number -->
                     <div>
                         <label for="customer-phone" class="block text-sm font-bold text-slate-700 mb-1">
-                            <span data-i18n="custPhoneLabel">मोबाइल नंबर (WhatsApp / SMS के लिए)</span> <span class="text-rose-500">*</span>
+                            <span data-i18n="custPhoneLabel">Mobile Number (WhatsApp / SMS)</span> <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative flex">
                             <span class="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 text-slate-600 font-bold text-sm">
                                 +91
                             </span>
-                            <input type="tel" id="customer-phone" inputmode="numeric" autocomplete="tel-national" required maxlength="10" pattern="[0-9]{10}" placeholder="10 अंकों का नंबर डालें"
+                            <input type="tel" id="customer-phone" inputmode="numeric" autocomplete="tel-national" required maxlength="10" pattern="[0-9]{10}" placeholder="Enter 10-digit number"
                                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
                                 class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-r-xl text-slate-900 font-semibold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition min-h-[46px]">
                         </div>
                     </div>
 
-                    <!-- Number of Sacks Sold (कितने बोरे बेचे) -->
+                    <!-- Chura Type Selector Tabs (Type 1 & Type 2 with One-Time Locked Price) -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span data-i18n="selectChuraTypeLabel" class="text-sm font-bold text-slate-800">
+                                Select Chura Type <span class="text-rose-500">*</span>
+                            </span>
+                            <button type="button" onclick="window.openTypesSetupModal(event)" class="text-[11px] font-bold text-amber-700 hover:text-amber-900 underline">
+                                <span data-i18n="changeTypeRatesLink">Edit Type / Price</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Chura Type Selection">
+                            <button type="button" id="type-tab-type1" onclick="selectChuraType('type1')"
+                                class="p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition active:scale-[0.99] min-h-[58px]">
+                                <div id="tab-name-type1" class="text-xs sm:text-sm font-extrabold text-amber-950 truncate">Chura Type 1</div>
+                                <div class="text-xs font-bold text-amber-700 mt-0.5">₹<span id="tab-price-type1">1,500</span>/<span data-i18n="bagUnit">bag</span></div>
+                            </button>
+
+                            <button type="button" id="type-tab-type2" onclick="selectChuraType('type2')"
+                                class="p-2.5 rounded-xl border border-slate-200 bg-white text-left transition hover:border-amber-300 active:scale-[0.99] min-h-[58px]">
+                                <div id="tab-name-type2" class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">Chura Type 2</div>
+                                <div class="text-xs font-bold text-slate-600 mt-0.5">₹<span id="tab-price-type2">1,700</span>/<span data-i18n="bagUnit">bag</span></div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Number of Bags Sold -->
                     <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <label for="sacks-count" class="text-sm font-bold text-slate-800">
-                                <span data-i18n="sacksQtyLabel">कितने बोरे बेचे? (Sacks Quantity)</span> <span class="text-rose-500">*</span>
+                                <span data-i18n="sacksQtyLabel">Bags Quantity</span> <span class="text-rose-500">*</span>
                             </label>
-                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md whitespace-nowrap">
-                                <span data-i18n="rateTag">रेट</span>: ₹<span id="form-rate-display">1500</span>/<span data-i18n="sackUnit">बोरा</span>
+                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md truncate max-w-[180px]" id="active-type-rate-pill">
+                                <span id="form-selected-type-name">Chura Type 1</span>: ₹<span id="form-rate-display">1,500</span>/<span data-i18n="bagUnit">bag</span>
                             </span>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="adjustSacks(-1)" aria-label="Decrease sacks" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
+                            <button type="button" onclick="adjustSacks(-1)" aria-label="Decrease bags" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
                                 -
                             </button>
                             <input type="number" id="sacks-count" inputmode="decimal" required min="0.1" step="any" value="1"
                                 oninput="calculateBillLive()"
                                 class="w-full h-12 px-3 text-center text-xl font-extrabold text-slate-900 bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <button type="button" onclick="adjustSacks(1)" aria-label="Increase sacks" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
+                            <button type="button" onclick="adjustSacks(1)" aria-label="Increase bags" class="w-12 h-12 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 active:scale-95 font-extrabold text-xl flex items-center justify-center shadow-sm transition shrink-0">
                                 +
                             </button>
                         </div>
 
-                        <!-- Quick Sack Preset Chips -->
+                        <!-- Quick Bag Preset Chips -->
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                            <span data-i18n="quickSelect" class="text-[11px] text-slate-500 self-center mr-1">तुरंत चुनें:</span>
-                            <button type="button" onclick="setSacks(1)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="1">1 बोरा</button>
-                            <button type="button" onclick="setSacks(2)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="2">2 बोरा</button>
-                            <button type="button" onclick="setSacks(3)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="3">3 बोरा</button>
-                            <button type="button" onclick="setSacks(5)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="5">5 बोरा</button>
-                            <button type="button" onclick="setSacks(10)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="10">10 बोरा</button>
+                            <span data-i18n="quickSelect" class="text-[11px] text-slate-500 self-center mr-1">Quick select:</span>
+                            <button type="button" onclick="setSacks(1)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="1">1 Bag</button>
+                            <button type="button" onclick="setSacks(2)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="2">2 Bags</button>
+                            <button type="button" onclick="setSacks(3)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="3">3 Bags</button>
+                            <button type="button" onclick="setSacks(5)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="5">5 Bags</button>
+                            <button type="button" onclick="setSacks(10)" class="preset-sack-btn px-3 py-1.5 text-xs font-bold bg-white hover:bg-amber-100 active:scale-95 text-slate-700 border border-slate-200 rounded-lg transition min-h-[34px]" data-qty="10">10 Bags</button>
                         </div>
                     </div>
 
                     <!-- Auto-Calculated Total Amount Box -->
                     <div class="bg-slate-100 rounded-xl p-3.5 border border-slate-200 flex items-center justify-between">
                         <div>
-                            <div data-i18n="totalBillLabel" class="text-xs font-bold text-slate-500 uppercase">कुल बिल राशि (Total Amount)</div>
-                            <div class="text-xs text-slate-500 mt-0.5" id="calc-formula-hint">1 बोरा × ₹1,500</div>
+                            <div data-i18n="totalBillLabel" class="text-xs font-bold text-slate-500 uppercase">Total Bill Amount</div>
+                            <div class="text-xs text-slate-500 mt-0.5" id="calc-formula-hint">Chura Type 1 • 1 Bag × ₹1,500</div>
                         </div>
                         <div class="text-2xl sm:text-3xl font-extrabold text-slate-900" id="live-total-amount">₹1,500</div>
                     </div>
@@ -397,37 +474,42 @@
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition min-h-[52px]">
-                        <i class="fa-solid fa-receipt"></i>
-                        <span data-i18n="createBillBtn">बिल बनाएं और WhatsApp/SMS भेजें</span>
+                    <button type="submit" id="submit-bill-btn" class="w-full py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition min-h-[52px]">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span data-i18n="createBillBtn">Send Bill</span>
                     </button>
                 </form>
             </section>
 
-            <!-- 4. SALES HISTORY & KHATA LIST (बिक्री का पूरा रिकॉर्ड) -->
+            <!-- 4. SALES HISTORY & KHATA LIST -->
             <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-book-open text-amber-600"></i> <span data-i18n="historyTitle">बिक्री रिकॉर्ड और ग्राहक बिल</span>
+                            <i class="fa-solid fa-book-open text-amber-600"></i> <span data-i18n="historyTitle">Sales History & Customer Bills</span>
                         </h2>
-                        <p data-i18n="historySub" class="text-xs text-slate-500">किसी भी बिल पर क्लिक करके WhatsApp या SMS दोबारा भेजें</p>
+                        <p data-i18n="historySub" class="text-xs text-slate-500">View any bill, send via WhatsApp/SMS, or check send status</p>
                     </div>
 
-                    <!-- Search, Status Filter & CSV Export -->
+                    <!-- Search, Type Filter, Status Filter & CSV Export -->
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="relative flex-1 min-w-[160px] sm:w-44">
+                        <div class="relative flex-1 min-w-[145px] sm:w-40">
                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="search" id="search-input" oninput="renderSalesHistory()" placeholder="नाम या मोबाइल खोजें..."
+                            <input type="search" id="search-input" oninput="renderSalesHistory()" placeholder="Search name or mobile..."
                                 class="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
                         </div>
-                        <select id="status-filter" onchange="renderSalesHistory()" class="py-2 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
-                            <option value="all" data-i18n="optAll">सभी बिल</option>
-                            <option value="due" data-i18n="optDue">बकाया (Due)</option>
-                            <option value="paid" data-i18n="optPaid">पूरा जमा (Paid)</option>
+                        <select id="history-type-filter" onchange="renderSalesHistory()" class="py-2 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
+                            <option value="all" data-i18n="optTypeAll">All Chura</option>
+                            <option value="type1" id="hist-opt-type1">Chura Type 1</option>
+                            <option value="type2" id="hist-opt-type2">Chura Type 2</option>
                         </select>
-                        <button type="button" onclick="exportSalesCSV()" id="export-csv-btn" title="CSV डाउनलोड करें"
-                            class="py-2 px-3 text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 rounded-xl flex items-center gap-1.5 transition min-h-[40px]">
+                        <select id="status-filter" onchange="renderSalesHistory()" class="py-2 px-2.5 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[40px]">
+                            <option value="all" data-i18n="optAll">All Bills</option>
+                            <option value="due" data-i18n="optDue">Due</option>
+                            <option value="paid" data-i18n="optPaid">Paid</option>
+                        </select>
+                        <button type="button" onclick="exportSalesCSV()" id="export-csv-btn" title="Export CSV"
+                            class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition min-h-[40px]">
                             <i class="fa-solid fa-file-csv"></i>
                             <span data-i18n="exportCsvBtn">CSV</span>
                         </button>
@@ -502,14 +584,14 @@
                     <!-- Itemized Table -->
                     <div class="py-3 border-b-2 border-dashed border-slate-200">
                         <div class="flex justify-between text-xs font-bold text-slate-400 uppercase mb-2">
-                            <span data-i18n="receiptItemHeader">विवरण (Item)</span>
-                            <span data-i18n="receiptAmountHeader">राशि (Amount)</span>
+                            <span data-i18n="receiptItemHeader">Item Description</span>
+                            <span data-i18n="receiptAmountHeader">Amount</span>
                         </div>
                         <div class="flex justify-between items-start text-sm">
                             <div>
-                                <div data-i18n="receiptProductTitle" class="font-bold text-slate-800">चूड़ा (Flattened Rice)</div>
+                                <div id="modal-chura-type-title" class="font-bold text-slate-800">Chura Type 1 (Flattened Rice)</div>
                                 <div class="text-xs text-slate-500 mt-0.5">
-                                    <span id="modal-sacks" class="font-bold text-amber-700">1</span> <span data-i18n="sackUnit">बोरा</span> × ₹<span id="modal-rate">1500</span> <span data-i18n="perSackText">प्रति बोरा</span>
+                                    <span id="modal-sacks" class="font-bold text-amber-700">1</span> <span data-i18n="bagUnit">bag</span> × ₹<span id="modal-rate">1,500</span> <span data-i18n="perBagText">per bag</span>
                                 </div>
                             </div>
                             <div id="modal-total" class="font-extrabold text-base text-slate-900">₹1,500</div>
@@ -517,48 +599,126 @@
                     </div>
 
                     <!-- Payment Summary -->
-                    <div class="pt-3 space-y-1.5 text-sm">
-                        <div class="flex justify-between font-bold text-slate-800">
-                            <span data-i18n="receiptTotal">कुल बिल राशि (Total):</span>
-                            <span id="modal-summary-total">₹1,500</span>
+                    <div class="py-3 space-y-1.5 text-sm">
+                        <div class="flex justify-between text-slate-600">
+                            <span data-i18n="receiptTotal">Total Bill Amount:</span>
+                            <span id="modal-summary-total" class="font-bold text-slate-900">₹1,500</span>
                         </div>
-                        <div class="flex justify-between font-semibold text-emerald-700">
-                            <span data-i18n="receiptPaid">जमा राशि (Paid):</span>
-                            <span id="modal-summary-paid">₹1,500</span>
+                        <div class="flex justify-between text-emerald-700">
+                            <span data-i18n="receiptPaid">Amount Paid:</span>
+                            <span id="modal-summary-paid" class="font-bold">₹1,500</span>
                         </div>
-                        <div class="flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100" id="modal-due-row">
-                            <span data-i18n="receiptDue">बकाया राशि (Balance Due):</span>
+                        <div id="modal-due-row" class="flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100 text-emerald-600">
+                            <span data-i18n="receiptDue">Balance Due:</span>
                             <span id="modal-summary-due">₹0</span>
                         </div>
                     </div>
 
-                    <div class="text-center mt-4 pt-2 border-t border-slate-100">
-                        <p data-i18n="receiptThanks" class="text-xs font-semibold text-slate-500">धन्यवाद! फिर से सेवा का अवसर दें। 🙏</p>
+                    <!-- Receipt Footer -->
+                    <div class="text-center pt-2 border-t border-dashed border-slate-200">
+                        <p data-i18n="receiptThanks" class="text-xs font-semibold text-slate-500">Thank you! Please visit again. 🙏</p>
                     </div>
                 </div>
-                <!-- Serrated receipt bottom -->
                 <div class="receipt-edge h-3.5 w-full"></div>
             </div>
 
-            <!-- Action Buttons: WhatsApp, SMS, Copy -->
-            <div class="p-4 bg-white border-t border-slate-100 space-y-2.5 shrink-0 safe-modal-bottom">
-                <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
-                    class="w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#1ebe5d] active:scale-[0.99] text-white font-extrabold rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2.5 text-base transition min-h-[50px]">
-                    <i class="fa-brands fa-whatsapp text-2xl"></i>
-                    <span data-i18n="sendWhatsappBtn">WhatsApp पर बिल भेजें</span>
-                </a>
-
+            <!-- Modal Share / Action Buttons -->
+            <div class="p-4 bg-white border-t border-slate-200 space-y-2.5 shrink-0 safe-modal-bottom">
                 <div class="grid grid-cols-2 gap-2.5">
-                    <a id="modal-sms-btn" href="#"
-                        class="py-3 px-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition min-h-[46px]">
-                        <i class="fa-solid fa-comment-sms text-lg"></i>
-                        <span data-i18n="sendSmsBtn">SMS पर भेजें</span>
+                    <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
+                        class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition min-h-[46px]">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span data-i18n="sendWhatsappBtn">Send via WhatsApp</span>
                     </a>
-                    <button type="button" onclick="copyCurrentBillText()"
-                        class="py-3 px-3 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold rounded-xl flex items-center justify-center gap-2 text-sm border border-slate-200 transition min-h-[46px]">
-                        <i class="fa-regular fa-copy"></i>
-                        <span data-i18n="copyBillBtn">बिल कॉपी करें</span>
-                    </button>
+                    <a id="modal-sms-btn" href="#"
+                        class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition min-h-[46px]">
+                        <i class="fa-solid fa-comment-sms text-base"></i>
+                        <span data-i18n="sendSmsBtn">Send via SMS</span>
+                    </a>
+                </div>
+                <button type="button" onclick="copyCurrentBillText()"
+                    class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold text-sm flex items-center justify-center gap-2 transition min-h-[42px]">
+                    <i class="fa-regular fa-copy"></i>
+                    <span data-i18n="copyBillBtn">Copy Bill Text</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHURA TYPES & ONE-TIME RATE SETUP MODAL -->
+    <div id="types-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 data-i18n="typesModalTitle" class="font-bold text-lg text-slate-900">2 Chura Types & One-Time Rates</h3>
+                    <p data-i18n="typesModalSub" class="text-xs text-slate-500">Save custom names & one-time bag prices once.</p>
+                </div>
+                <button type="button" onclick="closeTypesSetupModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Chura Type 1 Card -->
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-amber-800" data-i18n="type1Tag">Chura Type 1</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div class="sm:col-span-7">
+                        <label for="setup-type1-name" data-i18n="typeNameLabel" class="block text-[11px] font-bold text-slate-600 mb-1">Chura Name</label>
+                        <input type="text" id="setup-type1-name" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[42px]">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label for="setup-type1-price" data-i18n="typePriceLabel" class="block text-[11px] font-bold text-slate-600 mb-1">1 Bag Price (₹)</label>
+                        <input type="number" id="setup-type1-price" inputmode="decimal" min="0.1" step="any" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[42px]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chura Type 2 Card -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700" data-i18n="type2Tag">Chura Type 2</div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div class="sm:col-span-7">
+                        <label for="setup-type2-name" data-i18n="typeNameLabel" class="block text-[11px] font-bold text-slate-600 mb-1">Chura Name</label>
+                        <input type="text" id="setup-type2-name" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[42px]">
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label for="setup-type2-price" data-i18n="typePriceLabel" class="block text-[11px] font-bold text-slate-600 mb-1">1 Bag Price (₹)</label>
+                        <input type="number" id="setup-type2-price" inputmode="decimal" min="0.1" step="any" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-extrabold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[42px]">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeTypesSetupModal()" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 min-h-[42px]">Cancel</button>
+                <button type="button" onclick="window.saveChuraTypesSetup()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white min-h-[42px]">
+                    <i class="fa-solid fa-lock mr-1"></i> <span data-i18n="saveOneTimeBtn">Save One-Time Rates</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OPTIONAL AUTO-SEND WEBHOOK MODAL -->
+    <div id="webhook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="webhookModalTitle" class="font-bold text-lg text-slate-800">Auto-Send Webhook (Optional)</h3>
+                <button type="button" onclick="closeWebhookModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p data-i18n="webhookModalDesc" class="text-xs text-slate-500">
+                Browsers cannot silently open WhatsApp/SMS without an API backend. Paste a webhook URL (e.g., Google Apps Script / WhatsApp Cloud API backend) to POST JSON automatically when you click Send Bill.
+            </p>
+            <div>
+                <label for="webhook-url-input" data-i18n="webhookUrlLabel" class="block text-xs font-bold text-slate-600 mb-1">Webhook Endpoint URL (HTTPS)</label>
+                <input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[46px]">
+            </div>
+            <div class="flex justify-between items-center gap-2 pt-1">
+                <button type="button" onclick="clearWebhookUrl()" data-i18n="clearBtn" class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 min-h-[42px]">Clear</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeWebhookModal()" data-i18n="cancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 min-h-[42px]">Cancel</button>
+                    <button type="button" onclick="saveWebhookUrl()" data-i18n="saveBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white min-h-[42px]">Save</button>
                 </div>
             </div>
         </div>
@@ -612,23 +772,35 @@
         // ==========================================
         const I18N = {
             hi: {
-                pageTitle: 'RG CHURA MILL - चूड़ा बिलिंग और सेल खाता',
+                pageTitle: 'RG CHURA MILL - Chura Billing & Sales Tracker',
                 defaultShopName: 'RG CHURA MILL',
                 defaultCustomerName: 'नकद ग्राहक',
+                defaultType1Name: 'Chura Type 1 (बारीक)',
+                defaultType2Name: 'Chura Type 2 (मोटा)',
                 edit: 'एडिट',
                 editShopTitle: 'कंपनी / दुकान का नाम बदलें',
-                headerSubtitle: 'Flattened Rice (चूड़ा / पोहा) डिजिटल बिलिंग एवं खाता',
+                headerSubtitle: 'Flattened Rice (Chura / Poha) डिजिटल बिलिंग एवं खाता',
+                webhookBtn: 'ऑटो API',
                 liveTimeLabel: 'ऑटो लाइव समय',
-                rateTitle: 'प्रति बोरा रेट सेटिंग (Rate Per Sack)',
-                rateDesc: '1 बोरा चूड़ा का दाम यहाँ सेट करें, बिल अपने आप इस रेट से बनेगा।',
-                oneSackLabel: '1 बोरा = ₹',
-                setRateBtn: 'सेट करें',
+                typesSetupTitle: '2 Chura Types और वन-टाइम रेट सेटअप',
+                oneTimeBadge: 'वन-टाइम सेव',
+                typesSetupDesc: 'दोनों Chura प्रकार के नाम और 1 बैग का दाम एक बार सेट करें। बिल बनाते समय बार-बार रेट डालने की ज़रूरत नहीं होगी।',
+                editTypesBtn: 'नाम व रेट बदलें',
+                type1Tag: 'Chura Type 1',
+                type2Tag: 'Chura Type 2',
+                typeNameLabel: 'Chura का नाम',
+                typePriceLabel: '1 Bag का दाम (₹)',
+                perBagShort: '/ बैग',
+                bagUnit: 'बैग',
+                bagUnitPlural: 'बैग',
+                saveOneTimeBtn: 'वन-टाइम रेट सेव करें',
+                typesModalTitle: '2 Chura Types और वन-टाइम रेट',
+                typesModalSub: 'नाम और 1 बैग का दाम एक बार सेव करें।',
                 dashboardHeading: 'बिक्री डैशबोर्ड (Sales Summary)',
+                dashTypeAll: 'सभी Chura',
                 filterToday: 'आज का (Today)',
                 filterAll: 'कुल अब तक (All Time)',
-                statSacksTitle: 'कुल बेचे गए बोरे',
-                sackUnit: 'बोरा',
-                sackUnitPlural: 'बोरे',
+                statSacksTitle: 'कुल बेचे गए बैग',
                 billsToday: 'बिल आज बने',
                 billsTotal: 'बिल कुल बने',
                 statSalesTitle: 'कुल बिक्री (Total Sale)',
@@ -638,15 +810,16 @@
                 statDueTitle: 'कुल बकाया (Due)',
                 statDueSub: 'ग्राहकों पर उधार बाकी',
                 newBillTitle: 'नया सेल और बिल बनाएं',
-                newBillSub: 'विवरण भरें, बिल अपने आप तैयार हो जाएगा',
-                autoBillBadge: 'ऑटो बिल',
+                newBillSub: 'Chura चुनें और विवरण भरें',
+                autoBillBadge: 'तुरंत बिल',
                 custNameLabel: 'ग्राहक का नाम (Customer Name)',
                 optionalTag: '(वैकल्पिक)',
                 custNamePlaceholder: 'जैसे: रमेश कुमार / गुप्ता किराना स्टोर',
                 custPhoneLabel: 'मोबाइल नंबर (WhatsApp / SMS के लिए)',
                 custPhonePlaceholder: '10 अंकों का नंबर डालें',
-                sacksQtyLabel: 'कितने बोरे बेचे? (Sacks Quantity)',
-                rateTag: 'रेट',
+                selectChuraTypeLabel: 'Chura का प्रकार चुनें',
+                changeTypeRatesLink: 'नाम / रेट बदलें',
+                sacksQtyLabel: 'कितने बैग बेचे? (Bags Quantity)',
                 quickSelect: 'तुरंत चुनें:',
                 totalBillLabel: 'कुल बिल राशि (Total Amount)',
                 amountPaidLabel: 'कितना पे किया (Paid ₹)',
@@ -657,60 +830,70 @@
                 statusChangeBadge: (amt) => `वापसी ₹${amt}`,
                 dateTimeLabel: 'तारीख व समय',
                 autoSaveText: 'ऑटोमैटिक सेव होगा',
-                createBillBtn: 'बिल बनाएं और WhatsApp/SMS भेजें',
+                createBillBtn: 'Send Bill',
                 historyTitle: 'बिक्री रिकॉर्ड और ग्राहक बिल',
-                historySub: 'किसी भी बिल पर क्लिक करके WhatsApp या SMS दोबारा भेजें',
+                historySub: 'किसी भी बिल पर क्लिक करके WhatsApp या SMS भेजें या प्रिंट करें',
                 searchPlaceholder: 'नाम या मोबाइल खोजें...',
+                optTypeAll: 'सभी Chura',
                 optAll: 'सभी बिल',
                 optDue: 'बकाया (Due)',
                 optPaid: 'पूरा जमा (Paid)',
                 exportCsvBtn: 'CSV',
                 emptyTitle: 'कोई बिक्री रिकॉर्ड नहीं मिला',
-                emptyDesc: 'बाईं तरफ दिए गए फॉर्म से पहला चूड़ा सेल बिल बनाएं, वह तुरंत यहाँ दिखेगा।',
+                emptyDesc: 'बाईं तरफ दिए गए फॉर्म से पहला Chura सेल बिल बनाएं, वह तुरंत यहाँ दिखेगा।',
                 cardDueTag: 'बकाया',
                 cardPaidTag: 'पूरा जमा',
+                cardSentTag: 'Saved & Copied',
+                cardWebhookSentTag: 'Webhook Sent',
                 cardTotalTag: 'कुल',
                 cardPaidSubTag: 'जमा',
                 cardBillBtn: 'बिल',
                 cardSettleBtn: 'जमा',
                 cardSettleTitle: 'बकाया जमा करें',
                 cardDeleteTitle: 'हटाएं',
-                modalReady: 'डिजिटल बिल तैयार है!',
+                modalReady: 'बिल सेव और कॉपी हो गया!',
                 printTitle: 'रसीद प्रिंट करें',
                 receiptMemo: 'कैश / क्रेडिट मेमो (BILL RECEIPT)',
-                receiptShopSub: 'थोक एवं खुदरा चूड़ा (Flattened Rice) विक्रेता',
+                receiptShopSub: 'थोक एवं खुदरा Chura (Flattened Rice) विक्रेता',
                 receiptBillNo: 'बिल नं:',
                 receiptDateTime: 'तारीख/समय:',
                 receiptCustName: 'ग्राहक का नाम:',
                 receiptCustPhone: 'मोबाइल नंबर:',
                 receiptItemHeader: 'विवरण (Item)',
                 receiptAmountHeader: 'राशि (Amount)',
-                receiptProductTitle: 'चूड़ा (Flattened Rice)',
-                perSackText: 'प्रति बोरा',
+                perBagText: 'प्रति बैग',
                 receiptTotal: 'कुल बिल राशि (Total):',
                 receiptPaid: 'जमा राशि (Paid):',
                 receiptDue: 'बकाया राशि (Balance Due):',
                 receiptThanks: 'धन्यवाद! फिर से सेवा का अवसर दें। 🙏',
-                sendWhatsappBtn: 'WhatsApp पर बिल भेजें',
+                sendWhatsappBtn: 'WhatsApp पर भेजें',
                 sendSmsBtn: 'SMS पर भेजें',
                 copyBillBtn: 'बिल कॉपी करें',
                 shopModalTitle: 'कंपनी / दुकान का नाम सेट करें',
                 shopModalLabel: 'आपकी कंपनी / मिल का नाम (यह बिल पर दिखेगा)',
+                webhookModalTitle: 'ऑटो-सेंड Webhook सेटिंग (वैकल्पिक)',
+                webhookModalDesc: 'ब्राउज़र सीधे बिना सर्वर के WhatsApp या SMS ऐप खोले बिना मैसेज नहीं भेज सकता। यदि आपके पास Google Apps Script या Backend Webhook URL है, तो यहाँ डालें ताकि Send Bill दबाते ही डेटा POST हो सके।',
+                webhookUrlLabel: 'Webhook URL (HTTPS)',
+                clearBtn: 'हटाएं',
                 cancelBtn: 'रद्द करें',
                 saveBtn: 'सेव करें',
                 noStopBtn: 'नहीं, रुकें',
                 // Toasts & Confirmations
                 toastSaveError: 'डेटा सेव करने में समस्या आई।',
-                toastInvalidRate: 'कृपया 1 बोरा का सही रेट (₹) डालें!',
-                toastRateSaved: (rate) => `1 बोरा का रेट ₹${rate} सेव हो गया!`,
+                toastInvalidTypeData: 'कृपया दोनों Chura प्रकार के नाम और 0 से अधिक दाम डालें।',
+                toastTypesSaved: 'दोनों Chura प्रकार के नाम और वन-टाइम दाम सेव हो गए!',
                 toastInvalidPhone: 'कृपया 10 अंकों का सही मोबाइल नंबर डालें।',
-                toastInvalidSacks: 'कृपया बेचे गए बोरों की सही संख्या डालें।',
-                toastSetRateFirst: 'कृपया ऊपर 1 बोरा का रेट सेट करें।',
-                toastBillCreated: (no) => `बिल #${no} सफलतापूर्वक बन गया!`,
-                toastCopied: 'बिल मैसेज कॉपी हो गया! कहीं भी पेस्ट करें।',
+                toastInvalidSacks: 'कृपया बेचे गए बैग की सही संख्या डालें।',
+                toastSetRateFirst: 'कृपया चुने हुए Chura प्रकार का वन-टाइम दाम सेट करें।',
+                toastBillCreated: (no) => `बिल #${no} सेव हुआ और मैसेज कॉपी हो गया!`,
+                toastWebhookOk: (no) => `बिल #${no} Webhook पर भेजा गया।`,
+                toastWebhookFail: 'बिल सेव हो गया, लेकिन Webhook कॉल विफल रही।',
+                toastCopied: 'बिल मैसेज कॉपी हो गया!',
                 toastCopyError: 'कॉपी करने में समस्या आई।',
                 toastEnterShopName: 'कृपया कंपनी या दुकान का नाम लिखें।',
                 toastShopUpdated: 'कंपनी का नाम अपडेट हो गया!',
+                toastWebhookSaved: 'Webhook URL सेव हो गया।',
+                toastWebhookCleared: 'Webhook URL हटा दिया गया।',
                 toastLangSwitched: 'भाषा हिंदी में बदल दी गई है।',
                 toastNoExportData: 'एक्सपोर्ट करने के लिए कोई बिक्री रिकॉर्ड नहीं है।',
                 toastExportSuccess: 'CSV रिपोर्ट डाउनलोड हो गई!',
@@ -719,14 +902,15 @@
                 confirmSettleYes: 'हाँ, पूरा जमा करें',
                 toastSettled: (no) => `बिल #${no} का बकाया जमा हो गया!`,
                 confirmDeleteTitle: 'यह बिल रिकॉर्ड हटाएं?',
-                confirmDeleteMsg: (no, name, sacks) => `बिल #${no} (${name} - ${sacks} बोरा) हमेशा के लिए डिलीट हो जाएगा।`,
+                confirmDeleteMsg: (no, name, sacks) => `बिल #${no} (${name} - ${sacks} बैग) हमेशा के लिए डिलीट हो जाएगा।`,
                 confirmDeleteYes: 'हाँ, डिलीट करें',
                 toastDeleted: 'रिकॉर्ड हटा दिया गया।',
-                // WhatsApp / SMS Bill Message
-                msgSubtitle: 'चूड़ा (Flattened Rice) बिक्री बिल',
+                // Bill Message
+                msgSubtitle: 'Chura (Flattened Rice) बिक्री बिल',
                 msgBillNo: 'बिल नं',
                 msgDateTime: 'तारीख/समय',
                 msgCustomer: 'ग्राहक',
+                msgType: 'Chura प्रकार',
                 msgQty: 'मात्रा',
                 msgRate: 'रेट',
                 msgTotal: 'कुल राशि',
@@ -736,23 +920,35 @@
                 msgThanks: 'धन्यवाद! 🙏'
             },
             en: {
-                pageTitle: 'RG CHURA MILL - Flattened Rice Billing & Sales Tracker',
+                pageTitle: 'RG CHURA MILL - Chura Billing & Sales Tracker',
                 defaultShopName: 'RG CHURA MILL',
                 defaultCustomerName: 'Cash Customer',
+                defaultType1Name: 'Chura Type 1 (Fine)',
+                defaultType2Name: 'Chura Type 2 (Thick)',
                 edit: 'Edit',
                 editShopTitle: 'Edit Company / Shop Name',
-                headerSubtitle: 'Flattened Rice (Chuda / Poha) Digital Billing & Ledger',
+                headerSubtitle: 'Flattened Rice (Chura / Poha) Digital Billing & Ledger',
+                webhookBtn: 'Auto API',
                 liveTimeLabel: 'Auto Live Time',
-                rateTitle: 'Rate Per Sack Setting',
-                rateDesc: 'Set the price of 1 sack of Flattened Rice here; bills calculate automatically.',
-                oneSackLabel: '1 Sack = ₹',
-                setRateBtn: 'Set Rate',
+                typesSetupTitle: '2 Chura Types & One-Time Rates',
+                oneTimeBadge: 'One-Time Saved',
+                typesSetupDesc: 'Set custom names & one-time per-bag prices for Type 1 and Type 2 Chura. Saved prices stay locked for billing until you edit them.',
+                editTypesBtn: 'Edit Names & Rates',
+                type1Tag: 'Chura Type 1',
+                type2Tag: 'Chura Type 2',
+                typeNameLabel: 'Chura Name',
+                typePriceLabel: '1 Bag Price (₹)',
+                perBagShort: '/ bag',
+                bagUnit: 'bag',
+                bagUnitPlural: 'bags',
+                saveOneTimeBtn: 'Save One-Time Rates',
+                typesModalTitle: '2 Chura Types & One-Time Rates',
+                typesModalSub: 'Save custom names & one-time bag prices once.',
                 dashboardHeading: 'Sales Summary Dashboard',
+                dashTypeAll: 'All Chura',
                 filterToday: 'Today',
                 filterAll: 'All Time',
-                statSacksTitle: 'Total Sacks Sold',
-                sackUnit: 'Sack',
-                sackUnitPlural: 'Sacks',
+                statSacksTitle: 'Total Bags Sold',
                 billsToday: 'bills today',
                 billsTotal: 'total bills',
                 statSalesTitle: 'Total Sales',
@@ -762,15 +958,16 @@
                 statDueTitle: 'Total Pending (Due)',
                 statDueSub: 'Balance due from buyers',
                 newBillTitle: 'Create New Sale & Bill',
-                newBillSub: 'Enter details, bill generates automatically',
-                autoBillBadge: 'Auto Bill',
+                newBillSub: 'Pick Chura type & enter details',
+                autoBillBadge: 'Instant Bill',
                 custNameLabel: 'Customer Name',
                 optionalTag: '(Optional)',
                 custNamePlaceholder: 'e.g. Ramesh Kumar / Gupta Kirana Store',
-                custPhoneLabel: 'Mobile Number (For WhatsApp / SMS)',
-                custPhonePlaceholder: 'Enter 10-digit mobile number',
-                sacksQtyLabel: 'Number of Sacks Sold',
-                rateTag: 'Rate',
+                custPhoneLabel: 'Mobile Number (WhatsApp / SMS)',
+                custPhonePlaceholder: 'Enter 10-digit number',
+                selectChuraTypeLabel: 'Select Chura Type',
+                changeTypeRatesLink: 'Edit Type / Price',
+                sacksQtyLabel: 'Bags Quantity',
                 quickSelect: 'Quick select:',
                 totalBillLabel: 'Total Bill Amount',
                 amountPaidLabel: 'Amount Paid (₹)',
@@ -781,60 +978,70 @@
                 statusChangeBadge: (amt) => `Change ₹${amt}`,
                 dateTimeLabel: 'Date & Time',
                 autoSaveText: 'Auto-saved on bill creation',
-                createBillBtn: 'Create Bill & Send WhatsApp/SMS',
+                createBillBtn: 'Send Bill',
                 historyTitle: 'Sales History & Customer Bills',
-                historySub: 'Click any bill to re-send via WhatsApp or SMS anytime',
+                historySub: 'View any bill, send via WhatsApp/SMS, or print receipt',
                 searchPlaceholder: 'Search name or mobile...',
+                optTypeAll: 'All Chura',
                 optAll: 'All Bills',
-                optDue: 'Due Only',
-                optPaid: 'Paid Only',
+                optDue: 'Due',
+                optPaid: 'Paid',
                 exportCsvBtn: 'CSV',
                 emptyTitle: 'No sales records found',
-                emptyDesc: 'Create your first Flattened Rice sale bill on the left; it will appear here.',
+                emptyDesc: 'Create your first Chura sale bill on the left; it will appear here.',
                 cardDueTag: 'Due',
                 cardPaidTag: 'Paid',
+                cardSentTag: 'Saved & Copied',
+                cardWebhookSentTag: 'Webhook Sent',
                 cardTotalTag: 'Total',
                 cardPaidSubTag: 'Paid',
                 cardBillBtn: 'Bill',
                 cardSettleBtn: 'Settle',
                 cardSettleTitle: 'Mark Due as Paid',
                 cardDeleteTitle: 'Delete',
-                modalReady: 'Digital Bill is Ready!',
+                modalReady: 'Bill Saved & Copied!',
                 printTitle: 'Print Receipt',
                 receiptMemo: 'CASH / CREDIT MEMO (BILL RECEIPT)',
-                receiptShopSub: 'Wholesale & Retail Flattened Rice (Chuda) Mill',
+                receiptShopSub: 'Wholesale & Retail Chura (Flattened Rice) Mill',
                 receiptBillNo: 'Bill No:',
                 receiptDateTime: 'Date/Time:',
                 receiptCustName: 'Customer Name:',
                 receiptCustPhone: 'Mobile Number:',
                 receiptItemHeader: 'Item Description',
                 receiptAmountHeader: 'Amount',
-                receiptProductTitle: 'Flattened Rice (Chuda)',
-                perSackText: 'per sack',
+                perBagText: 'per bag',
                 receiptTotal: 'Total Bill Amount:',
                 receiptPaid: 'Amount Paid:',
                 receiptDue: 'Balance Due:',
                 receiptThanks: 'Thank you! Please visit again. 🙏',
-                sendWhatsappBtn: 'Send Bill on WhatsApp',
+                sendWhatsappBtn: 'Send via WhatsApp',
                 sendSmsBtn: 'Send via SMS',
                 copyBillBtn: 'Copy Bill Text',
                 shopModalTitle: 'Set Company / Shop Name',
                 shopModalLabel: 'Your Company / Mill Name (Shown on receipts)',
+                webhookModalTitle: 'Auto-Send Webhook (Optional)',
+                webhookModalDesc: 'A standalone browser page cannot silently dispatch WhatsApp/SMS without a backend API. Add a webhook URL (such as Google Apps Script or your API server) to automatically POST bill JSON when you click Send Bill.',
+                webhookUrlLabel: 'Webhook URL (HTTPS)',
+                clearBtn: 'Clear',
                 cancelBtn: 'Cancel',
                 saveBtn: 'Save',
                 noStopBtn: 'No, Cancel',
                 // Toasts & Confirmations
                 toastSaveError: 'Error saving data to browser storage.',
-                toastInvalidRate: 'Please enter a valid rate (₹) for 1 sack!',
-                toastRateSaved: (rate) => `Rate per sack set to ₹${rate}!`,
+                toastInvalidTypeData: 'Please enter valid names and prices (> 0) for both Chura types.',
+                toastTypesSaved: 'Both Chura type names and one-time prices saved!',
                 toastInvalidPhone: 'Please enter a valid 10-digit mobile number.',
-                toastInvalidSacks: 'Please enter a valid number of sacks sold.',
-                toastSetRateFirst: 'Please set the rate per sack at the top first.',
-                toastBillCreated: (no) => `Bill #${no} created successfully!`,
-                toastCopied: 'Bill message copied! You can paste it anywhere.',
+                toastInvalidSacks: 'Please enter a valid number of bags sold.',
+                toastSetRateFirst: 'Please set a valid one-time price for the selected Chura type.',
+                toastBillCreated: (no) => `Bill #${no} saved & message copied!`,
+                toastWebhookOk: (no) => `Bill #${no} sent to webhook.`,
+                toastWebhookFail: 'Bill saved, but webhook request failed.',
+                toastCopied: 'Bill message copied to clipboard!',
                 toastCopyError: 'Failed to copy bill text.',
                 toastEnterShopName: 'Please enter your company or shop name.',
                 toastShopUpdated: 'Company name updated!',
+                toastWebhookSaved: 'Webhook URL saved.',
+                toastWebhookCleared: 'Webhook URL cleared.',
                 toastLangSwitched: 'Language switched to English.',
                 toastNoExportData: 'No sales records available to export.',
                 toastExportSuccess: 'CSV report downloaded!',
@@ -843,14 +1050,15 @@
                 confirmSettleYes: 'Yes, Mark Paid',
                 toastSettled: (no) => `Balance for Bill #${no} marked as Paid!`,
                 confirmDeleteTitle: 'Delete this Bill Record?',
-                confirmDeleteMsg: (no, name, sacks) => `Bill #${no} (${name} - ${sacks} Sack) will be permanently deleted.`,
+                confirmDeleteMsg: (no, name, sacks) => `Bill #${no} (${name} - ${sacks} bag) will be permanently deleted.`,
                 confirmDeleteYes: 'Yes, Delete',
                 toastDeleted: 'Record deleted.',
-                // WhatsApp / SMS Bill Message
-                msgSubtitle: 'Flattened Rice (Chuda) Sales Receipt',
+                // Bill Message
+                msgSubtitle: 'Chura (Flattened Rice) Sales Receipt',
                 msgBillNo: 'Bill No',
                 msgDateTime: 'Date/Time',
                 msgCustomer: 'Customer',
+                msgType: 'Chura Type',
                 msgQty: 'Quantity',
                 msgRate: 'Rate',
                 msgTotal: 'Total Amount',
@@ -916,7 +1124,9 @@
         // STATE & STORAGE MANAGEMENT
         // ==========================================
         const STORAGE_KEYS = {
-            RATE: 'chuda_app_rate_per_sack',
+            CHURA_TYPES: 'chura_app_two_types_v1',
+            SELECTED_TYPE: 'chura_app_selected_type_v1',
+            WEBHOOK_URL: 'chura_app_webhook_url_v1',
             SALES: 'chuda_app_sales_records',
             SHOP_NAME: 'chuda_app_shop_name',
             BILL_COUNTER: 'chuda_app_bill_counter',
@@ -924,7 +1134,12 @@
         };
 
         let currentLang = 'hi'; // 'hi' | 'en'
-        let ratePerSack = 1500;
+        let churaTypes = {
+            type1: { name: 'Chura Type 1', price: 1500, customName: false },
+            type2: { name: 'Chura Type 2', price: 1700, customName: false }
+        };
+        let selectedTypeId = 'type1'; // 'type1' | 'type2'
+        let webhookUrl = '';
         let shopName = 'RG CHURA MILL';
         let customShopNameSet = false;
         let salesRecords = [];
@@ -937,6 +1152,14 @@
         function t(key, ...args) {
             const val = I18N[currentLang][key];
             return typeof val === 'function' ? val(...args) : val;
+        }
+
+        function getActiveRatePerBag() {
+            return Number(churaTypes[selectedTypeId]?.price) || 0;
+        }
+
+        function getActiveTypeName() {
+            return churaTypes[selectedTypeId]?.name || t('defaultType1Name');
         }
 
         // Initialize App on Load
@@ -952,22 +1175,24 @@
         });
 
         function setupModalBackdropAndKeyboard() {
-            // Close modals on Escape key (PC/Desktop usability)
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     closeBillModal();
                     closeShopEditModal();
+                    closeTypesSetupModal();
+                    closeWebhookModal();
                     closeConfirmModal();
                 }
             });
 
-            // Close modals when tapping backdrop outside dialog
-            ['bill-modal', 'shop-modal', 'confirm-modal'].forEach(modalId => {
+            ['bill-modal', 'shop-modal', 'types-modal', 'webhook-modal', 'confirm-modal'].forEach(modalId => {
                 const el = document.getElementById(modalId);
                 el.addEventListener('click', (e) => {
                     if (e.target === el) {
                         if (modalId === 'bill-modal') closeBillModal();
                         if (modalId === 'shop-modal') closeShopEditModal();
+                        if (modalId === 'types-modal') closeTypesSetupModal();
+                        if (modalId === 'webhook-modal') closeWebhookModal();
                         if (modalId === 'confirm-modal') closeConfirmModal();
                     }
                 });
@@ -981,12 +1206,42 @@
                     currentLang = savedLang;
                 }
 
-                const savedRate = localStorage.getItem(STORAGE_KEYS.RATE);
-                if (savedRate && !isNaN(parseFloat(savedRate))) {
-                    ratePerSack = parseFloat(savedRate);
+                // Load 2 Chura Types (with backward compatibility for legacy single rate if present)
+                const legacyRate = parseFloat(localStorage.getItem('chuda_app_rate_per_sack'));
+                const defaultT1Price = (!isNaN(legacyRate) && legacyRate > 0) ? legacyRate : 1500;
+                const defaultT2Price = Math.round(defaultT1Price * 1.15) || 1700;
+
+                const savedTypes = localStorage.getItem(STORAGE_KEYS.CHURA_TYPES);
+                if (savedTypes) {
+                    const parsed = JSON.parse(savedTypes);
+                    if (parsed.type1) {
+                        churaTypes.type1 = {
+                            name: (parsed.type1.name || '').trim() || I18N[currentLang].defaultType1Name,
+                            price: parseFloat(parsed.type1.price) > 0 ? parseFloat(parsed.type1.price) : defaultT1Price,
+                            customName: Boolean(parsed.type1.customName)
+                        };
+                    }
+                    if (parsed.type2) {
+                        churaTypes.type2 = {
+                            name: (parsed.type2.name || '').trim() || I18N[currentLang].defaultType2Name,
+                            price: parseFloat(parsed.type2.price) > 0 ? parseFloat(parsed.type2.price) : defaultT2Price,
+                            customName: Boolean(parsed.type2.customName)
+                        };
+                    }
+                } else {
+                    churaTypes.type1 = { name: I18N[currentLang].defaultType1Name, price: defaultT1Price, customName: false };
+                    churaTypes.type2 = { name: I18N[currentLang].defaultType2Name, price: defaultT2Price, customName: false };
                 }
-                document.getElementById('rate-per-sack').value = ratePerSack;
-                document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
+
+                const savedSelected = localStorage.getItem(STORAGE_KEYS.SELECTED_TYPE);
+                if (savedSelected === 'type1' || savedSelected === 'type2') {
+                    selectedTypeId = savedSelected;
+                }
+
+                const savedWebhook = localStorage.getItem(STORAGE_KEYS.WEBHOOK_URL);
+                if (savedWebhook && savedWebhook.trim()) {
+                    webhookUrl = savedWebhook.trim();
+                }
 
                 const savedShop = localStorage.getItem(STORAGE_KEYS.SHOP_NAME);
                 if (savedShop && savedShop.trim()) {
@@ -1004,11 +1259,178 @@
 
                 const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
                 if (savedSales) {
-                    salesRecords = JSON.parse(savedSales);
+                    const parsedSales = JSON.parse(savedSales);
+                    salesRecords = Array.isArray(parsedSales) ? parsedSales.map(item => ({
+                        ...item,
+                        churaTypeId: item.churaTypeId || 'type1',
+                        churaTypeName: item.churaTypeName || churaTypes.type1.name
+                    })) : [];
                 }
             } catch (err) {
                 console.error('Storage load error:', err);
             }
+        }
+
+        function syncChuraTypesUI() {
+            if (!churaTypes.type1.customName) {
+                churaTypes.type1.name = I18N[currentLang].defaultType1Name;
+            }
+            if (!churaTypes.type2.customName) {
+                churaTypes.type2.name = I18N[currentLang].defaultType2Name;
+            }
+
+            // Summary cards
+            document.getElementById('summary-type1-name').textContent = churaTypes.type1.name;
+            document.getElementById('summary-type1-price').textContent = `₹${formatNumber(churaTypes.type1.price)}`;
+            document.getElementById('summary-type2-name').textContent = churaTypes.type2.name;
+            document.getElementById('summary-type2-price').textContent = `₹${formatNumber(churaTypes.type2.price)}`;
+
+            // Billing form selector tabs
+            document.getElementById('tab-name-type1').textContent = churaTypes.type1.name;
+            document.getElementById('tab-price-type1').textContent = formatNumber(churaTypes.type1.price);
+            document.getElementById('tab-name-type2').textContent = churaTypes.type2.name;
+            document.getElementById('tab-price-type2').textContent = formatNumber(churaTypes.type2.price);
+
+            const tab1 = document.getElementById('type-tab-type1');
+            const tab2 = document.getElementById('type-tab-type2');
+            if (selectedTypeId === 'type1') {
+                tab1.className = 'p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition active:scale-[0.99] min-h-[58px] shadow-xs';
+                tab2.className = 'p-2.5 rounded-xl border border-slate-200 bg-white text-left transition hover:border-amber-300 active:scale-[0.99] min-h-[58px]';
+            } else {
+                tab2.className = 'p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition active:scale-[0.99] min-h-[58px] shadow-xs';
+                tab1.className = 'p-2.5 rounded-xl border border-slate-200 bg-white text-left transition hover:border-amber-300 active:scale-[0.99] min-h-[58px]';
+            }
+
+            // Active type pill in quantity box
+            document.getElementById('form-selected-type-name').textContent = getActiveTypeName();
+            document.getElementById('form-rate-display').textContent = formatNumber(getActiveRatePerBag());
+
+            // Dashboard & History type filter labels
+            document.getElementById('dash-opt-type1').textContent = churaTypes.type1.name;
+            document.getElementById('dash-opt-type2').textContent = churaTypes.type2.name;
+            document.getElementById('hist-opt-type1').textContent = churaTypes.type1.name;
+            document.getElementById('hist-opt-type2').textContent = churaTypes.type2.name;
+
+            // Webhook status badge
+            const whLabel = document.getElementById('webhook-status-label');
+            whLabel.textContent = webhookUrl ? `${t('webhookBtn')} ✓` : t('webhookBtn');
+        }
+
+        function selectChuraType(typeId) {
+            if (typeId !== 'type1' && typeId !== 'type2') return;
+            selectedTypeId = typeId;
+            localStorage.setItem(STORAGE_KEYS.SELECTED_TYPE, selectedTypeId);
+            syncChuraTypesUI();
+            calculateBillLive();
+        }
+
+        // ==========================================
+        // TWO CHURA TYPES & ONE-TIME RATE MODAL
+        // ==========================================
+        function openTypesSetupModal(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const name1Input = document.getElementById('setup-type1-name');
+            const price1Input = document.getElementById('setup-type1-price');
+            const name2Input = document.getElementById('setup-type2-name');
+            const price2Input = document.getElementById('setup-type2-price');
+
+            if (name1Input) name1Input.value = churaTypes.type1.name;
+            if (price1Input) price1Input.value = churaTypes.type1.price;
+            if (name2Input) name2Input.value = churaTypes.type2.name;
+            if (price2Input) price2Input.value = churaTypes.type2.price;
+
+            const modal = document.getElementById('types-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                if (name1Input) name1Input.focus();
+            }, 50);
+        }
+        window.openTypesSetupModal = openTypesSetupModal;
+
+        function closeTypesSetupModal() {
+            const modal = document.getElementById('types-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        window.closeTypesSetupModal = closeTypesSetupModal;
+
+        function saveChuraTypesSetup() {
+            const name1 = (document.getElementById('setup-type1-name')?.value || '').trim();
+            const price1 = parseFloat(document.getElementById('setup-type1-price')?.value);
+            const name2 = (document.getElementById('setup-type2-name')?.value || '').trim();
+            const price2 = parseFloat(document.getElementById('setup-type2-price')?.value);
+
+            if (!name1 || !name2 || isNaN(price1) || price1 <= 0 || isNaN(price2) || price2 <= 0) {
+                showToast(t('toastInvalidTypeData'), 'error');
+                return;
+            }
+
+            churaTypes.type1 = {
+                name: name1,
+                price: Math.round(price1 * 100) / 100,
+                customName: true
+            };
+            churaTypes.type2 = {
+                name: name2,
+                price: Math.round(price2 * 100) / 100,
+                customName: true
+            };
+
+            try {
+                localStorage.setItem(STORAGE_KEYS.CHURA_TYPES, JSON.stringify(churaTypes));
+            } catch (err) {
+                showToast(t('toastSaveError'), 'error');
+                return;
+            }
+
+            syncChuraTypesUI();
+            calculateBillLive();
+            updateDashboard();
+            renderSalesHistory();
+            closeTypesSetupModal();
+            showToast(t('toastTypesSaved'), 'success');
+        }
+        window.saveChuraTypesSetup = saveChuraTypesSetup;
+
+        // ==========================================
+        // OPTIONAL AUTO-SEND WEBHOOK MODAL
+        // ==========================================
+        function openWebhookModal() {
+            document.getElementById('webhook-url-input').value = webhookUrl;
+            const modal = document.getElementById('webhook-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('webhook-url-input').focus(), 50);
+        }
+
+        function closeWebhookModal() {
+            const modal = document.getElementById('webhook-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveWebhookUrl() {
+            const val = document.getElementById('webhook-url-input').value.trim();
+            webhookUrl = val;
+            localStorage.setItem(STORAGE_KEYS.WEBHOOK_URL, webhookUrl);
+            syncChuraTypesUI();
+            closeWebhookModal();
+            showToast(t('toastWebhookSaved'), 'success');
+        }
+
+        function clearWebhookUrl() {
+            webhookUrl = '';
+            document.getElementById('webhook-url-input').value = '';
+            localStorage.removeItem(STORAGE_KEYS.WEBHOOK_URL);
+            syncChuraTypesUI();
+            closeWebhookModal();
+            showToast(t('toastWebhookCleared'), 'info');
         }
 
         // ==========================================
@@ -1019,21 +1441,28 @@
             if (currentLang === lang) return;
 
             currentLang = lang;
-            localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+            try {
+                localStorage.setItem(STORAGE_KEYS.LANG, currentLang);
+            } catch (err) {
+                // Ignore storage write errors in restricted contexts
+            }
 
             if (!customShopNameSet) {
                 shopName = I18N[currentLang].defaultShopName;
-                document.getElementById('header-shop-name').textContent = shopName;
+                const shopHeading = document.getElementById('header-shop-name');
+                if (shopHeading) {
+                    shopHeading.textContent = shopName;
+                }
             }
 
             applyLanguageUI(true);
         }
+        window.setLanguage = setLanguage;
 
         function applyLanguageUI(showNotification = false) {
             document.documentElement.lang = currentLang;
             document.title = t('pageTitle');
 
-            // Update toggle button styles
             const hiBtn = document.getElementById('lang-btn-hi');
             const enBtn = document.getElementById('lang-btn-en');
             if (currentLang === 'hi') {
@@ -1044,7 +1473,6 @@
                 hiBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-amber-100 hover:text-white min-h-[32px]';
             }
 
-            // Translate all elements with data-i18n attribute
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
                 if (I18N[currentLang][key]) {
@@ -1052,21 +1480,19 @@
                 }
             });
 
-            // Translate placeholders & titles
             document.getElementById('header-edit-btn').title = t('editShopTitle');
             document.getElementById('modal-print-btn').title = t('printTitle');
             document.getElementById('customer-name').placeholder = t('custNamePlaceholder');
             document.getElementById('customer-phone').placeholder = t('custPhonePlaceholder');
             document.getElementById('search-input').placeholder = t('searchPlaceholder');
 
-            // Update quick sack preset chips
             document.querySelectorAll('.preset-sack-btn').forEach(btn => {
                 const qty = Number(btn.getAttribute('data-qty'));
-                const unit = qty === 1 ? t('sackUnit') : t('sackUnitPlural');
+                const unit = qty === 1 ? t('bagUnit') : t('bagUnitPlural');
                 btn.textContent = `${qty} ${unit}`;
             });
 
-            // Re-render dynamic numbers, formulas, dashboard, history, and open modal if any
+            syncChuraTypesUI();
             calculateBillLive();
             updateDashboard();
             renderSalesHistory();
@@ -1090,66 +1516,8 @@
         }
 
         // ==========================================
-        // LIVE DATE & TIME CLOCK (ऑटोमैटिक समय)
+        // LIVE CALCULATION USING ONE-TIME SAVED TYPE RATE
         // ==========================================
-        function getFormattedDateTime(dateObj = new Date()) {
-            const day = String(dateObj.getDate()).padStart(2, '0');
-            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const year = dateObj.getFullYear();
-
-            let hours = dateObj.getHours();
-            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-            const seconds = String(dateObj.getSeconds()).padStart(2, '0');
-            const ampm = hours >= 12 ? 'PM' : 'AM';
-            hours = hours % 12;
-            hours = hours ? hours : 12;
-            const strHours = String(hours).padStart(2, '0');
-
-            return {
-                dateStr: `${day}/${month}/${year}`,
-                timeStr: `${strHours}:${minutes} ${ampm}`,
-                fullStr: `${day}/${month}/${year}, ${strHours}:${minutes}:${seconds} ${ampm}`,
-                shortFullStr: `${day}/${month}/${year} • ${strHours}:${minutes} ${ampm}`,
-                isoDate: `${year}-${month}-${day}`
-            };
-        }
-
-        function startLiveClock() {
-            const updateClock = () => {
-                const now = getFormattedDateTime(new Date());
-                document.getElementById('live-clock').textContent = now.fullStr;
-                document.getElementById('form-live-timestamp').textContent = now.shortFullStr;
-            };
-            updateClock();
-            setInterval(updateClock, 1000);
-        }
-
-        // ==========================================
-        // RATE SETTING & LIVE CALCULATION
-        // ==========================================
-        function handleRateChange() {
-            const inputVal = parseFloat(document.getElementById('rate-per-sack').value);
-            if (!isNaN(inputVal) && inputVal >= 0) {
-                ratePerSack = inputVal;
-                localStorage.setItem(STORAGE_KEYS.RATE, ratePerSack.toString());
-                document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
-                calculateBillLive();
-            }
-        }
-
-        function saveRateExplicitly() {
-            const inputVal = parseFloat(document.getElementById('rate-per-sack').value);
-            if (isNaN(inputVal) || inputVal <= 0) {
-                showToast(t('toastInvalidRate'), 'error');
-                return;
-            }
-            ratePerSack = inputVal;
-            localStorage.setItem(STORAGE_KEYS.RATE, ratePerSack.toString());
-            document.getElementById('form-rate-display').textContent = formatNumber(ratePerSack);
-            calculateBillLive();
-            showToast(t('toastRateSaved', formatNumber(ratePerSack)), 'success');
-        }
-
         function adjustSacks(delta) {
             const sacksInput = document.getElementById('sacks-count');
             let current = parseFloat(sacksInput.value) || 0;
@@ -1165,23 +1533,24 @@
         }
 
         function setFullPaid() {
+            const rate = getActiveRatePerBag();
             const sacks = parseFloat(document.getElementById('sacks-count').value) || 0;
-            const total = Math.round(sacks * ratePerSack * 100) / 100;
+            const total = Math.round(sacks * rate * 100) / 100;
             document.getElementById('amount-paid').value = total;
             userEditedPaid = true;
             calculateBillLive();
         }
 
         function calculateBillLive() {
+            const rate = getActiveRatePerBag();
+            const typeName = getActiveTypeName();
             const sacks = parseFloat(document.getElementById('sacks-count').value) || 0;
-            const totalAmount = Math.round(sacks * ratePerSack * 100) / 100;
-            const unitLabel = sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+            const totalAmount = Math.round(sacks * rate * 100) / 100;
+            const unitLabel = sacks === 1 ? t('bagUnit') : t('bagUnitPlural');
 
-            // Update Total Display & Formula Hint
             document.getElementById('live-total-amount').textContent = `₹${formatNumber(totalAmount)}`;
-            document.getElementById('calc-formula-hint').textContent = `${sacks} ${unitLabel} × ₹${formatNumber(ratePerSack)}`;
+            document.getElementById('calc-formula-hint').textContent = `${typeName} • ${sacks} ${unitLabel} × ₹${formatNumber(rate)}`;
 
-            // Auto-fill paid amount as full by default until user manually edits paid field
             const paidInput = document.getElementById('amount-paid');
             if (!userEditedPaid) {
                 paidInput.value = totalAmount;
@@ -1217,9 +1586,52 @@
         }
 
         // ==========================================
-        // CREATE BILL & SAVE SALE
+        // CREATE BILL, AUTO-COPY & OPTIONAL WEBHOOK
         // ==========================================
-        function handleCreateBill(event) {
+        function copyTextToClipboardSilent(text) {
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = text;
+            helper.focus();
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+            try {
+                return document.execCommand('copy');
+            } catch (err) {
+                return false;
+            }
+        }
+
+        async function dispatchWebhookIfConfigured(sale, billText) {
+            if (!webhookUrl) return false;
+            try {
+                await fetch(webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        company: shopName,
+                        billNo: sale.billNo,
+                        timestamp: sale.fullTimestamp,
+                        customerName: sale.customerName,
+                        customerPhone: `91${sale.customerPhone}`,
+                        churaTypeId: sale.churaTypeId,
+                        churaTypeName: sale.churaTypeName,
+                        bags: sale.sacks,
+                        ratePerBag: sale.ratePerSack,
+                        totalAmount: sale.totalAmount,
+                        paidAmount: sale.paidAmount,
+                        dueAmount: sale.dueAmount,
+                        message: billText
+                    })
+                });
+                return true;
+            } catch (err) {
+                console.error('Webhook POST error:', err);
+                return false;
+            }
+        }
+
+        async function handleCreateBill(event) {
             event.preventDefault();
 
             const rawName = document.getElementById('customer-name').value.trim();
@@ -1228,6 +1640,8 @@
             const sacks = parseFloat(document.getElementById('sacks-count').value);
             const paidInputVal = document.getElementById('amount-paid').value;
             const paidAmount = paidInputVal === '' ? 0 : parseFloat(paidInputVal);
+            const activeRate = getActiveRatePerBag();
+            const activeTypeName = getActiveTypeName();
 
             if (!/^[0-9]{10}$/.test(phone)) {
                 showToast(t('toastInvalidPhone'), 'error');
@@ -1239,17 +1653,15 @@
                 document.getElementById('sacks-count').focus();
                 return;
             }
-            if (isNaN(ratePerSack) || ratePerSack <= 0) {
+            if (isNaN(activeRate) || activeRate <= 0) {
                 showToast(t('toastSetRateFirst'), 'error');
-                document.getElementById('rate-per-sack').focus();
+                openTypesSetupModal();
                 return;
             }
 
-            const totalAmount = Math.round(sacks * ratePerSack * 100) / 100;
+            const totalAmount = Math.round(sacks * activeRate * 100) / 100;
             const validPaid = Math.max(0, Math.round(paidAmount * 100) / 100);
             const dueAmount = Math.max(0, Math.round((totalAmount - validPaid) * 100) / 100);
-
-            // Capture exact automatic Date & Time at bill creation
             const nowInfo = getFormattedDateTime(new Date());
 
             const newSale = {
@@ -1257,42 +1669,57 @@
                 billNo: billCounter++,
                 customerName: name,
                 customerPhone: phone,
+                churaTypeId: selectedTypeId,
+                churaTypeName: activeTypeName,
                 sacks: sacks,
-                ratePerSack: ratePerSack,
+                ratePerSack: activeRate,
                 totalAmount: totalAmount,
                 paidAmount: validPaid,
                 dueAmount: dueAmount,
                 dateStr: nowInfo.dateStr,
                 timeStr: nowInfo.timeStr,
                 fullTimestamp: nowInfo.shortFullStr,
-                isoDate: nowInfo.isoDate
+                isoDate: nowInfo.isoDate,
+                sentStatus: 'saved_copied'
             };
 
-            // Save to top of list
             salesRecords.unshift(newSale);
             saveSalesToStorage();
-
-            // Refresh UI
             updateDashboard();
             renderSalesHistory();
 
-            // Reset Form for Next Customer
+            // Automatically copy formatted bill text so it's ready to paste anywhere without forced pop-up
+            const billText = generateBillMessageText(newSale);
+            copyTextToClipboardSilent(billText);
+
+            // Reset form for next customer (keeping one-time Chura type rates intact)
             document.getElementById('customer-name').value = '';
             document.getElementById('customer-phone').value = '';
             document.getElementById('sacks-count').value = '1';
             userEditedPaid = false;
             calculateBillLive();
 
-            // Show Digital Bill Receipt Modal with WhatsApp / SMS links
-            openBillModal(newSale);
             showToast(t('toastBillCreated', newSale.billNo), 'success');
+
+            if (webhookUrl) {
+                const sentOk = await dispatchWebhookIfConfigured(newSale, billText);
+                if (sentOk) {
+                    newSale.sentStatus = 'webhook_sent';
+                    saveSalesToStorage();
+                    renderSalesHistory();
+                    showToast(t('toastWebhookOk', newSale.billNo), 'info');
+                } else {
+                    showToast(t('toastWebhookFail'), 'error');
+                }
+            }
         }
 
         // ==========================================
-        // DIGITAL BILL MODAL & WHATSAPP / SMS LINKS
+        // DIGITAL BILL MODAL & MESSAGE FORMATTER
         // ==========================================
         function generateBillMessageText(sale) {
-            const unitLabel = sale.sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+            const unitLabel = sale.sacks === 1 ? t('bagUnit') : t('bagUnitPlural');
+            const typeLabel = sale.churaTypeName || getActiveTypeName();
             const statusText = sale.dueAmount > 0
                 ? t('msgDue', formatNumber(sale.dueAmount))
                 : t('msgFullPaid');
@@ -1305,8 +1732,9 @@
                 `${t('msgDateTime')}: ${sale.fullTimestamp}`,
                 `${t('msgCustomer')}: *${sale.customerName}*`,
                 `--------------------------------`,
+                `• ${t('msgType')}: *${typeLabel}*`,
                 `• ${t('msgQty')}: *${sale.sacks} ${unitLabel}*`,
-                `• ${t('msgRate')}: ₹${formatNumber(sale.ratePerSack)} / ${t('sackUnit')}`,
+                `• ${t('msgRate')}: ₹${formatNumber(sale.ratePerSack)} / ${t('bagUnit')}`,
                 `• *${t('msgTotal')}: ₹${formatNumber(sale.totalAmount)}*`,
                 `• ${t('msgPaid')}: ₹${formatNumber(sale.paidAmount)}`,
                 statusText,
@@ -1323,6 +1751,7 @@
             document.getElementById('modal-bill-date').textContent = sale.fullTimestamp;
             document.getElementById('modal-customer-name').textContent = sale.customerName;
             document.getElementById('modal-customer-phone').textContent = `+91 ${sale.customerPhone}`;
+            document.getElementById('modal-chura-type-title').textContent = sale.churaTypeName || getActiveTypeName();
             document.getElementById('modal-sacks').textContent = sale.sacks;
             document.getElementById('modal-rate').textContent = formatNumber(sale.ratePerSack);
             document.getElementById('modal-total').textContent = `₹${formatNumber(sale.totalAmount)}`;
@@ -1337,7 +1766,6 @@
                 dueRow.className = 'flex justify-between font-extrabold text-base pt-1.5 border-t border-slate-100 text-emerald-600';
             }
 
-            // Build cross-platform WhatsApp & SMS URLs (iOS Safari, Android, Desktop)
             const billText = generateBillMessageText(sale);
             const encodedText = encodeURIComponent(billText);
 
@@ -1392,9 +1820,26 @@
 
         function updateDashboard() {
             const todayIso = getFormattedDateTime(new Date()).isoDate;
-            const filtered = dashboardFilter === 'today'
+            const dashTypeFilter = document.getElementById('dashboard-type-filter').value;
+
+            const timeFiltered = dashboardFilter === 'today'
                 ? salesRecords.filter(item => item.isoDate === todayIso)
                 : salesRecords;
+
+            // Compute Type 1 & Type 2 bag counts within the selected period
+            let t1Bags = 0;
+            let t2Bags = 0;
+            timeFiltered.forEach(item => {
+                if (item.churaTypeId === 'type2') {
+                    t2Bags += Number(item.sacks) || 0;
+                } else {
+                    t1Bags += Number(item.sacks) || 0;
+                }
+            });
+
+            const filtered = dashTypeFilter === 'all'
+                ? timeFiltered
+                : timeFiltered.filter(item => (item.churaTypeId || 'type1') === dashTypeFilter);
 
             let totalSacks = 0;
             let totalSales = 0;
@@ -1409,11 +1854,15 @@
             });
 
             totalSacks = Math.round(totalSacks * 100) / 100;
-            const unitText = totalSacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+            t1Bags = Math.round(t1Bags * 100) / 100;
+            t2Bags = Math.round(t2Bags * 100) / 100;
+
+            const unitText = totalSacks === 1 ? t('bagUnit') : t('bagUnitPlural');
             const billsSuffix = dashboardFilter === 'today' ? t('billsToday') : t('billsTotal');
 
             document.getElementById('stat-total-sacks').innerHTML = `${formatNumber(totalSacks)} <span class="text-sm font-semibold text-slate-500">${unitText}</span>`;
             document.getElementById('stat-bills-count').textContent = `${filtered.length} ${billsSuffix}`;
+            document.getElementById('stat-type-breakdown').textContent = `${churaTypes.type1.name}: ${formatNumber(t1Bags)} • ${churaTypes.type2.name}: ${formatNumber(t2Bags)}`;
             document.getElementById('stat-total-sales').textContent = `₹${formatNumber(totalSales)}`;
             document.getElementById('stat-total-paid').textContent = `₹${formatNumber(totalPaid)}`;
             document.getElementById('stat-total-due').textContent = `₹${formatNumber(totalDue)}`;
@@ -1425,20 +1874,26 @@
         function renderSalesHistory() {
             const container = document.getElementById('sales-list-container');
             const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const typeFilter = document.getElementById('history-type-filter').value;
             const statusFilter = document.getElementById('status-filter').value;
 
             const filteredList = salesRecords.filter(sale => {
                 const matchesSearch =
                     sale.customerName.toLowerCase().includes(searchQuery) ||
                     sale.customerPhone.includes(searchQuery) ||
+                    (sale.churaTypeName || '').toLowerCase().includes(searchQuery) ||
                     String(sale.billNo).includes(searchQuery);
+
+                const matchesType =
+                    typeFilter === 'all' ||
+                    (sale.churaTypeId || 'type1') === typeFilter;
 
                 const matchesStatus =
                     statusFilter === 'all' ||
                     (statusFilter === 'due' && sale.dueAmount > 0) ||
                     (statusFilter === 'paid' && sale.dueAmount <= 0);
 
-                return matchesSearch && matchesStatus;
+                return matchesSearch && matchesType && matchesStatus;
             });
 
             if (filteredList.length === 0) {
@@ -1456,7 +1911,12 @@
 
             container.innerHTML = filteredList.map(sale => {
                 const isDue = sale.dueAmount > 0;
-                const unitLabel = sale.sacks === 1 ? t('sackUnit') : t('sackUnitPlural');
+                const unitLabel = sale.sacks === 1 ? t('bagUnit') : t('bagUnitPlural');
+                const typeLabel = sale.churaTypeName || getActiveTypeName();
+                const sendBadge = sale.sentStatus === 'webhook_sent'
+                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${t('cardWebhookSentTag')}</span>`
+                    : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${t('cardSentTag')}</span>`;
+
                 const billText = encodeURIComponent(generateBillMessageText(sale));
                 const waUrl = buildWhatsAppUrl(sale.customerPhone, billText);
                 const smsUrl = buildSmsUrl(sale.customerPhone, billText);
@@ -1467,10 +1927,12 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-200 text-slate-700">#${sale.billNo}</span>
                                 <h4 class="font-bold text-slate-900 text-base truncate">${escapeHtml(sale.customerName)}</h4>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">${escapeHtml(typeLabel)}</span>
                                 ${isDue
                                     ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${t('cardDueTag')}: ₹${formatNumber(sale.dueAmount)}</span>`
                                     : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${t('cardPaidTag')}</span>`
                                 }
+                                ${sendBadge}
                             </div>
 
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
@@ -1541,18 +2003,20 @@
                 return;
             }
 
-            const headers = ['Bill No', 'Date', 'Time', 'Customer Name', 'Mobile', 'Sacks', 'Rate Per Sack (INR)', 'Total Amount (INR)', 'Paid Amount (INR)', 'Due Amount (INR)'];
+            const headers = ['Bill No', 'Date', 'Time', 'Customer Name', 'Mobile', 'Chura Type', 'Bags', 'Rate Per Bag (INR)', 'Total Amount (INR)', 'Paid Amount (INR)', 'Due Amount (INR)', 'Status'];
             const rows = salesRecords.map(sale => [
                 sale.billNo,
                 `"${sale.dateStr}"`,
                 `"${sale.timeStr}"`,
                 `"${(sale.customerName || '').replace(/"/g, '""')}"`,
                 `"${sale.customerPhone}"`,
+                `"${(sale.churaTypeName || '').replace(/"/g, '""')}"`,
                 sale.sacks,
                 sale.ratePerSack,
                 sale.totalAmount,
                 sale.paidAmount,
-                sale.dueAmount
+                sale.dueAmount,
+                `"${sale.sentStatus || 'saved_copied'}"`
             ]);
 
             const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -1570,6 +2034,7 @@
 
             showToast(t('toastExportSuccess'), 'success');
         }
+        window.exportSalesCSV = exportSalesCSV;
 
         // ==========================================
         // CUSTOM CONFIRMATION MODAL (No confirm())
@@ -1685,6 +2150,40 @@
         // ==========================================
         // HELPERS & TOAST NOTIFICATIONS
         // ==========================================
+        function getFormattedDateTime(dateObj) {
+            const d = dateObj instanceof Date ? dateObj : new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const year = d.getFullYear();
+            const month = pad(d.getMonth() + 1);
+            const day = pad(d.getDate());
+            const hours = pad(d.getHours());
+            const minutes = pad(d.getMinutes());
+            const seconds = pad(d.getSeconds());
+
+            const dateStr = `${day}/${month}/${year}`;
+            const timeStr = `${hours}:${minutes}:${seconds}`;
+            const shortFullStr = `${dateStr} ${timeStr}`;
+            const isoDate = `${year}-${month}-${day}`;
+
+            return { dateStr, timeStr, shortFullStr, isoDate };
+        }
+
+        function startLiveClock() {
+            const tick = () => {
+                const info = getFormattedDateTime(new Date());
+                const clockEl = document.getElementById('live-clock');
+                const formTsEl = document.getElementById('form-live-timestamp');
+                if (clockEl) {
+                    clockEl.textContent = info.shortFullStr;
+                }
+                if (formTsEl) {
+                    formTsEl.textContent = info.shortFullStr;
+                }
+            };
+            tick();
+            setInterval(tick, 1000);
+        }
+
         function formatNumber(num) {
             return Number(num).toLocaleString('en-IN', {
                 maximumFractionDigits: 2
